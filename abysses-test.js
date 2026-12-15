@@ -42,3 +42,23 @@ async function command(data,cmd){
 }
 window.AubergeAbyssesTest={version:'0.7.1',show:()=>ready.then(()=>panel('V0.7.1 prête — !testabysses')).catch(e=>panel(e.message)),handle(data){const cmd=String(data?.text||'').trim().toLowerCase().replace(/\s+/g,' ');if(!/^!(testabysses|testposition|testretour|testcarte|testreset|testexport(?: [a-z0-9_]{1,25})?|testaller [12])$/.test(cmd))return;queue=queue.then(()=>command(data,cmd)).catch(e=>{console.error('LAB V0.7.1',e);panel('Erreur LAB : '+(e?.message||String(e)));});}};
 })();
+
+
+(function(){
+const legacy=window.AubergeAbyssesTest,base='https://latrentaine31.github.io/tcg-auberge-dev/',prefix='auberge_abysses_lab_v08_';
+const cards=[{"nom": "Wlitw77", "rarete": "Commune", "image": "https://cdn.streamelements.com/uploads/01m6rmen847encgzr8cn0pvg20.webp"}, {"nom": "Arlequin", "rarete": "Rare", "image": "https://cdn.streamelements.com/uploads/01m6rmhp43rtd8gs9za8wt6d1y.webp"}, {"nom": "Deadpoule", "rarete": "Épique", "image": "https://cdn.streamelements.com/uploads/01m6rmqvn5a4j739s0t96far5g.webp"}, {"nom": "Le Symon", "rarete": "Légendaire", "image": "https://cdn.streamelements.com/uploads/01m6rmdbs4psfhpdcmmp6w1cmq.webp"}];
+let queue=Promise.resolve();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function notice(message){const el=document.createElement('div');Object.assign(el.style,{position:'fixed',left:'28px',top:'50%',transform:'translateY(-50%)',width:'560px',padding:'20px',background:'#10272e',border:'2px solid #b49a65',borderRadius:'16px',color:'#fff4d8',font:'bold 24px Georgia',whiteSpace:'pre-wrap',zIndex:99999});el.textContent=message;document.body.append(el);return sleep(3500).then(()=>el.remove());}
+async function animate(kind,params,ms){const f=document.createElement('iframe');Object.assign(f.style,{position:'fixed',inset:'0',width:'100%',height:'100%',border:'0',background:'transparent',pointerEvents:'none',zIndex:99999});const loaded=new Promise((resolve,reject)=>{f.onload=resolve;f.onerror=reject;});f.src=base+'lab08-'+kind+'.html?'+new URLSearchParams({...params,t:Date.now()});document.body.append(f);try{await Promise.race([loaded,sleep(10000).then(()=>{throw Error('Chargement animation trop long')})]);await sleep(ms);}finally{f.remove();}}
+const fresh=()=>({schema:1,entered:false,journal:false,lastDig:0,lastRead:0,cards:{}});
+async function run(data,cmd){const login=String(data.nick||data.tags?.login||'').toLowerCase();if(!/^[a-z0-9_]{1,25}$/.test(login))throw Error('Identité indisponible');const pseudo=data.displayName||login,key=prefix+login;let s=await SE_API.store.get(key)||fresh();if(s.schema!==1||typeof s.cards!=='object'||!s.cards)throw Error('Sauvegarde invalide');const save=async()=>{await SE_API.store.set(key,s);const check=await SE_API.store.get(key);if(JSON.stringify(check)!==JSON.stringify(s))throw Error('Sauvegarde non confirmée');};const now=Date.now();
+if(cmd==='!testquaireset'){if(login!=='latrentaine31')return;s=fresh();await save();return notice('Quai LAB réinitialisé');}
+if(cmd==='!exploration'){s.entered=true;await save();return animate('quai',{player:pseudo,desc:'Votre aventure commence au Quai oublié.',destination:'Porte immergée (bientôt)',move:'!fouiller'},8000);}
+if(!s.entered)return notice(pseudo+' — Utilisez !exploration');
+if(cmd==='!inventaire')return notice(pseudo+' — Inventaire LAB\n'+(s.journal?'Journal du navigateur':'Aucun objet')+'\nCartes de test : '+Object.entries(s.cards).map(([n,q])=>n+' ×'+q).join(', '));
+if(cmd==='!journal'){if(!s.journal)return notice('Journal non découvert');if(now-s.lastRead<5000)return notice('Journal : patientez quelques secondes');s.lastRead=now;await save();return animate('lecture',{pseudo},12000);}
+if(cmd==='!fouiller'){if(now-s.lastDig<10000)return notice(pseudo+' — Fouille disponible dans '+Math.ceil((10000-now+s.lastDig)/1000)+' s');s.lastDig=now;if(!s.journal){s.journal=true;await save();return animate('journal',{pseudo},6000);}const r=Math.random()*100;const c=r<50?null:r<80?cards[0]:r<95?cards[1]:r<99?cards[2]:cards[3];if(!c){await save();return animate('echec',{pseudo},3000);}s.cards[c.nom]=(s.cards[c.nom]||0)+1;await save();return animate('carte',{...c,pseudo},11500);}
+}
+window.AubergeAbyssesTest={version:'0.8',show:()=>notice('V0.8 — Quai oublié LAB prêt'),handle(data){const cmd=String(data?.text||'').trim().toLowerCase();if(!/^!(exploration|fouiller|journal|inventaire|testquaireset)$/.test(cmd)){if(/^!test(?:abysses|position|retour|carte|reset|export(?: [a-z0-9_]{1,25})?|aller [12])$/.test(cmd))queue=queue.then(()=>{legacy.handle(data);return sleep(12500)});return;}queue=queue.then(()=>run(data,cmd)).catch(e=>notice('Erreur LAB : '+e.message));}};
+})();
