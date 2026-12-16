@@ -1,0 +1,971 @@
+{
+  "version": "0.1.0",
+  "active": false,
+  "cards": [
+    {
+      "id": "evo-absinte-absolue",
+      "name": "Absinte, l’Absolue",
+      "stage": null,
+      "rarity": "absinte",
+      "types": [
+        "Ténèbres",
+        "Fée"
+      ],
+      "att": 40,
+      "mana": 8,
+      "defense": 40,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/recompenses/absinte-absolue.webp",
+      "obtention": [
+        "ligue"
+      ],
+      "statsStatus": "provisoire",
+      "typesStatus": "provisoire"
+    },
+    {
+      "id": "evo-absintenebre",
+      "name": "Absinténèbre",
+      "stage": 3,
+      "rarity": "épique",
+      "types": [
+        "Poison",
+        "Ténèbres"
+      ],
+      "att": 15,
+      "mana": 4,
+      "defense": 5,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/absintenebre.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-absintille",
+      "name": "Absintille",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Poison"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 2,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/absintille.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-absintox",
+      "name": "Absintox",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Poison"
+      ],
+      "att": 7,
+      "mana": 2,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/absintox.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-acizembrase",
+      "name": "Acizembrase",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Feu",
+        "Vol"
+      ],
+      "att": 6,
+      "mana": 2,
+      "defense": 4,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/acizembrase.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-acizferno",
+      "name": "Acizferno",
+      "stage": 3,
+      "rarity": "épique",
+      "types": [
+        "Feu",
+        "Vol"
+      ],
+      "att": 12,
+      "mana": 4,
+      "defense": 8,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/acizferno.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-acizillon",
+      "name": "Acizillon",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Feu"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 2,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/acizillon.webp",
+      "obtention": [
+        "tirage",
+        "starter"
+      ]
+    },
+    {
+      "id": "evo-arlequifer",
+      "name": "Arlequifer",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Acier"
+      ],
+      "att": 2,
+      "mana": 1,
+      "defense": 4,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/arlequifer.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-arlequimetal",
+      "name": "Arlequimétal",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Acier",
+        "Sol"
+      ],
+      "att": 5,
+      "mana": 2,
+      "defense": 9,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/arlequimetal.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-askombre",
+      "name": "Askombre",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Vol"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 2,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/askombre.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-askorbeau",
+      "name": "Askorbeau",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Vol",
+        "Ténèbres"
+      ],
+      "att": 8,
+      "mana": 2,
+      "defense": 5,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/askorbeau.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-chuiastral",
+      "name": "Chuiastral",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Psy",
+        "Plante"
+      ],
+      "att": 7,
+      "mana": 2,
+      "defense": 7,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/chuiastral.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-chuilune",
+      "name": "Chuilune",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Psy"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/chuilune.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-cryosthal",
+      "name": "Cryosthal",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Glace",
+        "Acier"
+      ],
+      "att": 20,
+      "mana": 5,
+      "defense": 22,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/cryosthal.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-darkoblizzard",
+      "name": "Darkoblizzard",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Glace",
+        "Ténèbres"
+      ],
+      "att": 6,
+      "mana": 2,
+      "defense": 8,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/darkoblizzard.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-darkogivre",
+      "name": "Darkogivre",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Glace"
+      ],
+      "att": 2,
+      "mana": 1,
+      "defense": 4,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/darkogivre.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-deadphantome",
+      "name": "Deadphantôme",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Spectre",
+        "Vol"
+      ],
+      "att": 10,
+      "mana": 2,
+      "defense": 4,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/deadphantome.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-deadpoussin",
+      "name": "Deadpoussin",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Spectre"
+      ],
+      "att": 4,
+      "mana": 1,
+      "defense": 2,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/deadpoussin.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-drakhael",
+      "name": "Drakhaël",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Dragon",
+        "Feu"
+      ],
+      "att": 26,
+      "mana": 6,
+      "defense": 24,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/drakhael.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-granithor",
+      "name": "Granithor",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Roche",
+        "Acier"
+      ],
+      "att": 6,
+      "mana": 2,
+      "defense": 10,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/granithor.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-ignarok",
+      "name": "Ignarok",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Feu",
+        "Acier"
+      ],
+      "att": 16,
+      "mana": 4,
+      "defense": 12,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/ignarok.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-kazelame",
+      "name": "Kazelame",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Vol",
+        "Acier"
+      ],
+      "att": 7,
+      "mana": 2,
+      "defense": 6,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/kazelame.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-kazephyr",
+      "name": "Kazéphyr",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Vol"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/kazephyr.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-kazestorm",
+      "name": "Kazestorm",
+      "stage": 3,
+      "rarity": "épique",
+      "types": [
+        "Vol",
+        "Acier"
+      ],
+      "att": 14,
+      "mana": 4,
+      "defense": 12,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/kazestorm.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-laoidelia",
+      "name": "Laoïdélia",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Fée",
+        "Psy"
+      ],
+      "att": 5,
+      "mana": 2,
+      "defense": 9,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/laoidelia.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-laoidelle",
+      "name": "Laoïdelle",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Fée"
+      ],
+      "att": 2,
+      "mana": 1,
+      "defense": 4,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/laoidelle.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-matpature",
+      "name": "Matpature",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Sol"
+      ],
+      "att": 2,
+      "mana": 1,
+      "defense": 4,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/matpature.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-matpismeuh",
+      "name": "Matpismeuh",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Sol",
+        "Roche"
+      ],
+      "att": 5,
+      "mana": 2,
+      "defense": 9,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/matpismeuh.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-mikaroc",
+      "name": "Mikaroc",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Roche"
+      ],
+      "att": 1,
+      "mana": 1,
+      "defense": 5,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/mikaroc.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-mikatitan",
+      "name": "Mikatitan",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Roche",
+        "Sol"
+      ],
+      "att": 3,
+      "mana": 2,
+      "defense": 12,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/mikatitan.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-morthelia",
+      "name": "Morthelia",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Spectre",
+        "Ténèbres"
+      ],
+      "att": 18,
+      "mana": 4,
+      "defense": 15,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/morthelia.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-nereissa",
+      "name": "Néréïssa",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Eau",
+        "Psy"
+      ],
+      "att": 9,
+      "mana": 3,
+      "defense": 11,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/nereissa.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-pandamoka",
+      "name": "Pandamoka",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Normal"
+      ],
+      "att": 2,
+      "mana": 1,
+      "defense": 4,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pandamoka.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-pandarabica",
+      "name": "Pandarabica",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Normal",
+        "Psy"
+      ],
+      "att": 6,
+      "mana": 2,
+      "defense": 8,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pandarabica.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-pikendril",
+      "name": "Pikendril",
+      "stage": 3,
+      "rarity": "épique",
+      "types": [
+        "Plante",
+        "Dragon"
+      ],
+      "att": 8,
+      "mana": 4,
+      "defense": 12,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pikendril.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-pikenflore",
+      "name": "Pikenflore",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Plante"
+      ],
+      "att": 4,
+      "mana": 2,
+      "defense": 6,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pikenflore.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-pikenpousse",
+      "name": "Pikenpousse",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Plante"
+      ],
+      "att": 2,
+      "mana": 1,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pikenpousse.webp",
+      "obtention": [
+        "tirage",
+        "starter"
+      ]
+    },
+    {
+      "id": "evo-rawendeau",
+      "name": "Rawend’eau",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Eau"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/rawendeau.webp",
+      "obtention": [
+        "tirage",
+        "starter"
+      ]
+    },
+    {
+      "id": "evo-rawendeferlante",
+      "name": "Rawendéferlante",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Eau"
+      ],
+      "att": 6,
+      "mana": 2,
+      "defense": 6,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/rawendeferlante.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-rawendral",
+      "name": "Rawendral",
+      "stage": 3,
+      "rarity": "épique",
+      "types": [
+        "Eau",
+        "Glace"
+      ],
+      "att": 12,
+      "mana": 4,
+      "defense": 12,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/rawendral.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-shockfoudre",
+      "name": "Shockfoudre",
+      "stage": 3,
+      "rarity": "épique",
+      "types": [
+        "Électrik",
+        "Combat"
+      ],
+      "att": 16,
+      "mana": 4,
+      "defense": 6,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/shockfoudre.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-shockito",
+      "name": "Shockito",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Électrik"
+      ],
+      "att": 4,
+      "mana": 1,
+      "defense": 1,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/shockito.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-shockvolt",
+      "name": "Shockvolt",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Électrik"
+      ],
+      "att": 8,
+      "mana": 2,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/shockvolt.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-spelldraco",
+      "name": "Spelldraco",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Dragon"
+      ],
+      "att": 1,
+      "mana": 1,
+      "defense": 1,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/spelldraco.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-spellhydra",
+      "name": "Spellhydra",
+      "stage": 2,
+      "rarity": "épique",
+      "types": [
+        "Dragon",
+        "Psy"
+      ],
+      "att": 13,
+      "mana": 4,
+      "defense": 9,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/spellhydra.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-sylvarion",
+      "name": "Sylvarion",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Plante",
+        "Sol"
+      ],
+      "att": 5,
+      "mana": 2,
+      "defense": 7,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/sylvarion.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-tormodjo",
+      "name": "Tormodjo",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Combat"
+      ],
+      "att": 4,
+      "mana": 1,
+      "defense": 2,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/tormodjo.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-tormodkai",
+      "name": "Tormodkai",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Combat"
+      ],
+      "att": 9,
+      "mana": 2,
+      "defense": 5,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/tormodkai.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-trentachat",
+      "name": "Trentachat",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Normal"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/trentachat.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-trentanox",
+      "name": "Trentanox",
+      "stage": 2,
+      "rarity": "épique",
+      "types": [
+        "Normal",
+        "Ténèbres"
+      ],
+      "att": 14,
+      "mana": 4,
+      "defense": 8,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/trentanox.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-trentasol",
+      "name": "Trentasol",
+      "stage": 2,
+      "rarity": "épique",
+      "types": [
+        "Normal",
+        "Fée"
+      ],
+      "att": 8,
+      "mana": 4,
+      "defense": 14,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/trentasol.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-voltharion",
+      "name": "Voltharion",
+      "stage": null,
+      "rarity": "légendaire",
+      "types": [
+        "Électrik",
+        "Vol"
+      ],
+      "att": 14,
+      "mana": 3,
+      "defense": 8,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/voltharion.webp",
+      "obtention": [
+        "arene"
+      ]
+    },
+    {
+      "id": "evo-welspark",
+      "name": "Welspark",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Électrik"
+      ],
+      "att": 4,
+      "mana": 1,
+      "defense": 2,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/welspark.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-welthunder",
+      "name": "Welthunder",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Électrik",
+        "Acier"
+      ],
+      "att": 9,
+      "mana": 2,
+      "defense": 5,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/welthunder.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-wilibond",
+      "name": "Wilibond",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Normal"
+      ],
+      "att": 4,
+      "mana": 1,
+      "defense": 2,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/wilibond.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-wilidunk",
+      "name": "Wilidunk",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Normal",
+        "Combat"
+      ],
+      "att": 9,
+      "mana": 2,
+      "defense": 5,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/wilidunk.webp",
+      "obtention": [
+        "evolution"
+      ]
+    },
+    {
+      "id": "evo-yovalarve",
+      "name": "Yovalarve",
+      "stage": 1,
+      "rarity": "commune",
+      "types": [
+        "Insecte"
+      ],
+      "att": 3,
+      "mana": 1,
+      "defense": 3,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/yovalarve.webp",
+      "obtention": [
+        "tirage"
+      ]
+    },
+    {
+      "id": "evo-yovaspic",
+      "name": "Yovaspic",
+      "stage": 2,
+      "rarity": "rare",
+      "types": [
+        "Insecte",
+        "Poison"
+      ],
+      "att": 7,
+      "mana": 2,
+      "defense": 7,
+      "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/yovaspic.webp",
+      "obtention": [
+        "evolution"
+      ]
+    }
+  ]
+}
