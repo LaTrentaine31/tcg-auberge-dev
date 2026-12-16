@@ -1,4 +1,4 @@
-/* Evolution 0.6 — tirage et collection indépendante */
+/* Evolution 0.7 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -89,6 +89,40 @@ window.AubEvolutionDraw = function(bridge){
    notice('TEST RÉUSSI · 5 Welspark → 1 Welthunder · Cooldown OK');
    return bridge.show('LaTrentaine31 · TEST',visual(target));
   }catch(err){console.error('[EVO fusion test]',err);return notice('TEST ÉCHOUÉ · '+err.message);}});
+ });
+ // Stade III : simulation isolée, aucune écriture dans les collections réelles.
+ const advancedRecipes={absintox:'absintenebre',acizembrase:'acizferno',kazelame:'kazestorm',pikenflore:'pikendril',rawendeferlante:'rawendral',shockvolt:'shockfoudre'};
+ const advancedKey='aubergeEvolutionAdvancedTestV1';
+ function advancedPlan(state,source,target,historical,now){
+  const next=JSON.parse(JSON.stringify(state));
+  if(now-Number(next.evolution.__evolutionAt||0)<360000)throw Error('Cooldown actif');
+  if(Number(next.evolution[source.id]||0)<3)throw Error('3 cartes stade II nécessaires');
+  if(Number(next.historical[historical]||0)<1)throw Error('Carte historique manquante');
+  next.evolution[source.id]-=3;if(!next.evolution[source.id])delete next.evolution[source.id];
+  next.historical[historical]--;if(!next.historical[historical])delete next.historical[historical];
+  next.evolution[target.id]=Number(next.evolution[target.id]||0)+1;next.evolution.__evolutionAt=now;return next;
+ }
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!=='latrentaine31')return;
+  const cmd=String(m.text||m.message||'').trim().toLowerCase();if(!['!testevolutionavancee','!testevolutionavanceecheck'].includes(cmd))return;
+  bridge.test(async()=>{try{
+   await load();await queue.catch(()=>{});
+   for(const [a,b] of Object.entries(advancedRecipes))if(!catalog.some(c=>c.id==='evo-'+a&&c.stage===2)||!catalog.some(c=>c.id==='evo-'+b&&c.stage===3))throw Error('Recette invalide : '+a);
+   const source=catalog.find(c=>c.id==='evo-pikenflore'),target=catalog.find(c=>c.id==='evo-pikendril'),historical='pikendil-test';
+   if(cmd==='!testevolutionavanceecheck'){
+    const state=await read(advancedKey);if(!state.evolution||!state.historical)return notice('Aucun test enregistré');
+    return notice('TEST · Pikenflore ×'+Number(state.evolution[source.id]||0)+' · Pikendil historique ×'+Number(state.historical[historical]||0)+' · Pikendril ×'+Number(state.evolution[target.id]||0));
+   }
+   const initial={evolution:{[source.id]:3},historical:{[historical]:1}};
+   const now=Date.now();const missing={evolution:{[source.id]:3},historical:{}};
+   let refused=false;try{advancedPlan(missing,source,target,historical,now);}catch(err){refused=err.message==='Carte historique manquante';}if(!refused||missing.evolution[source.id]!==3)throw Error('Refus non confirmé');
+   const next=advancedPlan(initial,source,target,historical,now);
+   if(initial.evolution[source.id]!==3||initial.historical[historical]!==1)throw Error('Mutation prématurée');
+   let cooldown=false;try{advancedPlan(next,source,target,historical,now);}catch(err){cooldown=err.message==='Cooldown actif';}if(!cooldown)throw Error('Cooldown non confirmé');
+   await image(target);await bridge.set(advancedKey,next);const check=await read(advancedKey);
+   if(Number(check.evolution?.[source.id]||0)!==0||Number(check.historical?.[historical]||0)!==0||check.evolution?.[target.id]!==1||check.evolution?.__evolutionAt!==now)throw Error('Sauvegarde test non confirmée');
+   notice('TEST RÉUSSI · 3 Pikenflore + 1 Pikendil → Pikendril · Refus et cooldown OK');return bridge.show('LaTrentaine31 · TEST',visual(target));
+  }catch(err){console.error('[EVO advanced test]',err);return notice('TEST ÉCHOUÉ · '+err.message);}});
  });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
