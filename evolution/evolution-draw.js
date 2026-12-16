@@ -1,4 +1,4 @@
-/* Evolution 0.7 — tirage et collection indépendante */
+/* Evolution 0.8 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -123,6 +123,28 @@ window.AubEvolutionDraw = function(bridge){
    if(Number(check.evolution?.[source.id]||0)!==0||Number(check.historical?.[historical]||0)!==0||check.evolution?.[target.id]!==1||check.evolution?.__evolutionAt!==now)throw Error('Sauvegarde test non confirmée');
    notice('TEST RÉUSSI · 3 Pikenflore + 1 Pikendil → Pikendril · Refus et cooldown OK');return bridge.show('LaTrentaine31 · TEST',visual(target));
   }catch(err){console.error('[EVO advanced test]',err);return notice('TEST ÉCHOUÉ · '+err.message);}});
+ });
+
+ // Diagnostic réel en lecture seule : aucune attribution ni aucun sacrifice.
+ const historicalIds={absintox:10,acizembrase:11,kazelame:16,pikenflore:12,rawendeferlante:23,shockvolt:2};
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};
+  if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!=='latrentaine31'||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionliaison')return;
+  bridge.test(async()=>{try{
+   await load();await queue.catch(()=>{});
+   const k='latrentaine31',own=(await read())[k]||{};
+   const counts=await read('revealedCountsByUser'),lists=await read('revealedCardsByUser');
+   if(!Object.hasOwn(counts,k)&&!Object.hasOwn(lists,k))throw Error('Profil historique introuvable');
+   const lines=Object.entries(historicalIds).map(([id,num])=>{
+    const c=catalog.find(c=>c.id==='evo-'+id);if(!c)throw Error('Recette introuvable');
+    const n=Number(counts[k]?.[num]??((lists[k]||[]).map(Number).includes(num)?1:0));
+    if(!Number.isSafeInteger(n)||n<0)throw Error('Quantité historique invalide');
+    return c.name+' ×'+Number(own[c.id]||0)+' / historique #'+num+' ×'+n;
+   });
+   const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:99999;pointer-events:none';
+   const box=document.createElement('div');box.style.cssText='background:#101827f5;color:#fff4d1;border:3px solid #d5ad63;border-radius:16px;padding:24px 36px;text-align:center;white-space:pre-line;font:bold 24px Georgia';
+   box.textContent=['LIAISON DES COLLECTIONS · LECTURE SEULE',...lines,'Aucun sacrifice effectué'].join('\n');panel.append(box);document.body.append(panel);setTimeout(()=>panel.remove(),10000);return 11000;
+  }catch(err){console.error('[EVO liaison]',err);return notice('LIAISON ÉCHOUÉE · '+err.message);}});
  });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
