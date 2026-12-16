@@ -1,4 +1,4 @@
-/* Evolution 0.8 — tirage et collection indépendante */
+/* Evolution 0.9 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -145,6 +145,41 @@ window.AubEvolutionDraw = function(bridge){
    const box=document.createElement('div');box.style.cssText='background:#101827f5;color:#fff4d1;border:3px solid #d5ad63;border-radius:16px;padding:24px 36px;text-align:center;white-space:pre-line;font:bold 24px Georgia';
    box.textContent=['LIAISON DES COLLECTIONS · LECTURE SEULE',...lines,'Aucun sacrifice effectué'].join('\n');panel.append(box);document.body.append(panel);setTimeout(()=>panel.remove(),10000);return 11000;
   }catch(err){console.error('[EVO liaison]',err);return notice('LIAISON ÉCHOUÉE · '+err.message);}});
+ });
+ // V0.9 : journal et deux inventaires exclusivement fictifs.
+ const txKeys={journal:'aubergeEvoTxTestJournalV1',evolution:'aubergeEvoTxTestEvolutionV1',historical:'aubergeEvoTxTestHistoricalV1'};
+ const clone=v=>JSON.parse(JSON.stringify(v));
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ async function txWrite(key,value){await bridge.set(key,clone(value));if(!equal(await read(key),value))throw Error('Écriture test non confirmée');}
+ async function txRecover(){const j=await read(txKeys.journal);if(j.status!=='pending')return j;
+  // Annulation idempotente : le journal reste présent jusqu'à confirmation des deux restaurations.
+  await txWrite(txKeys.evolution,j.before.evolution);await txWrite(txKeys.historical,j.before.historical);
+  const done={...j,status:'rolledback'};await txWrite(txKeys.journal,done);return done;
+ }
+ async function txScenario(mode){await txRecover();const source={id:'evo-pikenflore'},target={id:'evo-pikendril'},historical='12';
+  const before={evolution:{[source.id]:3},historical:{[historical]:1}};
+  const after=advancedPlan(before,source,target,historical,Date.now());
+  await txWrite(txKeys.evolution,before.evolution);await txWrite(txKeys.historical,before.historical);
+  const j={status:'pending',mode,before,after};await txWrite(txKeys.journal,j);
+  try{await txWrite(txKeys.evolution,after.evolution);
+   if(mode==='interruption')return 'INTERRUPTION SIMULÉE · Actualise OBS puis !testevolutionsecuritecheck';
+   if(mode==='echec')throw Error('PANNE SIMULÉE');
+   await txWrite(txKeys.historical,after.historical);await txWrite(txKeys.journal,{...j,status:'committed'});
+   return 'SUCCÈS · 0 Pikenflore · 0 Pikendil · 1 Pikendril';
+  }catch(err){await txRecover();if(mode!=='echec'||err.message!=='PANNE SIMULÉE')throw err;
+   if(!equal(await read(txKeys.evolution),before.evolution)||!equal(await read(txKeys.historical),before.historical))throw Error('Restauration incorrecte');
+   return 'ÉCHEC SIMULÉ · 3 Pikenflore · 1 Pikendil · 0 Pikendril · Restauration OK';}
+ }
+ const txStartup=txRecover().catch(err=>{console.error('[EVO test recovery]',err);return null;});
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};
+  if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!=='latrentaine31')return;
+  const [cmd,mode]=String(m.text||m.message||'').trim().toLowerCase().split(/\s+/);
+  if(cmd!=='!testevolutionsecurite'&&cmd!=='!testevolutionsecuritecheck')return;
+  bridge.test(async()=>{try{await txStartup;
+   if(cmd==='!testevolutionsecuritecheck'){const j=await txRecover(),a=await read(txKeys.evolution),b=await read(txKeys.historical);return notice('TEST · '+(j.status||'aucun')+' · Pikenflore ×'+Number(a['evo-pikenflore']||0)+' · Pikendil ×'+Number(b['12']||0)+' · Pikendril ×'+Number(a['evo-pikendril']||0));}
+   if(!['succes','echec','interruption'].includes(mode))return notice('TEST · succes / echec / interruption');
+   return notice(await txScenario(mode));
+  }catch(err){console.error('[EVO tx test]',err);return notice('TEST ÉCHOUÉ · '+err.message);}});
  });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
