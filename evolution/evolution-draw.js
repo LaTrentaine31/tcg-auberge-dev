@@ -1,4 +1,4 @@
-/* Evolution 0.5 — tirage et collection indépendante */
+/* Evolution 0.6 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -6,7 +6,7 @@ window.AubEvolutionDraw = function(bridge){
  load().catch(e=>console.warn('[EVO]',e));
  const pick=(random=Math.random)=>pool[Math.floor(random()*pool.length)];
  const visual=c=>({...c,number:c.id,stars:1});
- async function read(){let v;try{v=await bridge.get(KEY);}catch(e){if(!bridge.missing(e))throw e;}if(v==null)return {};if(typeof v!=='object'||Array.isArray(v))throw Error('Collection Evolution invalide');return v;}
+ async function read(storageKey=KEY){let v;try{v=await bridge.get(storageKey);}catch(e){if(!bridge.missing(e))throw e;}if(v==null)return {};if(typeof v!=='object'||Array.isArray(v))throw Error('Collection Evolution invalide');return v;}
  function grant(name,c,starter=false){const task=queue.catch(()=>{}).then(async()=>{const all=await read(),k=name.toLowerCase();if(!Object.hasOwn(all,k))Object.defineProperty(all,k,{value:{},enumerable:true,writable:true,configurable:true});if(starter&&all[k].__starter)return false;const previous=Number(all[k][c.id]||0);all[k][c.id]=previous+1;if(starter)all[k].__starter=c.id;await bridge.set(KEY,all);const check=await read();if(check[k]?.[c.id]!==previous+1||(starter&&check[k]?.__starter!==c.id))throw Error('Sauvegarde non confirmée');return true;});queue=task;return task;}
  async function image(c){await new Promise((ok,fail)=>{const i=new Image(),t=setTimeout(()=>fail(Error('Image timeout')),8000);i.onload=()=>{clearTimeout(t);ok();};i.onerror=()=>{clearTimeout(t);fail(Error('Image inaccessible'));};i.src=c.image;});}
  // Lecture seule : inventaire relu depuis le stockage StreamElements.
@@ -39,8 +39,8 @@ window.AubEvolutionDraw = function(bridge){
  const recipes={
  absintille:['absintox'],acizillon:['acizembrase'],arlequifer:['arlequimetal'],askombre:['askorbeau'],chuilune:['chuiastral'],darkogivre:['darkoblizzard'],deadpoussin:['deadphantome'],kazephyr:['kazelame'],laoidelle:['laoidelia'],matpature:['matpismeuh'],mikaroc:['mikatitan'],pandamoka:['pandarabica'],pikenpousse:['pikenflore'],rawendeau:['rawendeferlante'],shockito:['shockvolt'],spelldraco:['spellhydra'],tormodjo:['tormodkai'],trentachat:['trentanox','trentasol'],welspark:['welthunder'],wilibond:['wilidunk'],yovalarve:['yovaspic']};
  const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
- function evolve(name,source,target){const task=queue.catch(()=>{}).then(async()=>{
-  const all=await read(),k=name.toLowerCase(),own=Object.hasOwn(all,k)?all[k]:{};
+ function evolve(name,source,target,storageKey=KEY){const task=queue.catch(()=>{}).then(async()=>{
+  const all=await read(storageKey),k=name.toLowerCase(),own=Object.hasOwn(all,k)?all[k]:{};
   const remaining=360000-(Date.now()-Number(own.__evolutionAt||0));
   if(remaining>0)return 'Évolution disponible dans '+Math.ceil(remaining/1000)+' s.';
   const count=Number(own[source.id]||0),before=Number(own[target.id]||0);
@@ -49,7 +49,7 @@ window.AubEvolutionDraw = function(bridge){
   await image(target);
   if(count===5)delete own[source.id];else own[source.id]=count-5;
   own[target.id]=before+1;own.__evolutionAt=Date.now();all[k]=own;
-  await bridge.set(KEY,all);const check=(await read())[k];
+  await bridge.set(storageKey,all);const check=(await read(storageKey))[k];
   if(Number(check?.[source.id]||0)!==count-5||check?.[target.id]!==before+1||check?.__evolutionAt!==own.__evolutionAt)throw Error('Sauvegarde non confirmée');
   return null;
  });queue=task;return task;}
@@ -66,6 +66,29 @@ window.AubEvolutionDraw = function(bridge){
    const error=await evolve(name,source,target);if(error)return notice(name+' · '+error);
    notice(name+' · ÉVOLUTION : '+source.name+' → '+target.name);return bridge.show(name,visual(target));
   }catch(err){console.error('[EVO evolution]',err);return notice(name+' · Évolution : opération non confirmée. Vérifie ta collection.');}});
+ });
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};
+  if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!=='latrentaine31')return;
+  const cmd=String(m.text||m.message||'').trim().toLowerCase();
+  if(!['!testevolutionfusion','!testevolutionfusioncheck'].includes(cmd))return;
+  const key='aubergeEvolutionFusionTestV1',name='latrentaine31';
+  bridge.test(async()=>{try{
+   await load();await queue.catch(()=>{});
+   const source=catalog.find(c=>c.id==='evo-welspark'),target=catalog.find(c=>c.id==='evo-welthunder');
+   if(!source||!target)throw Error('Cartes test introuvables');
+   if(cmd==='!testevolutionfusioncheck'){
+    const own=(await read(key))[name]||{};
+    return notice('TEST · Welspark ×'+Number(own[source.id]||0)+' · Welthunder ×'+Number(own[target.id]||0)+' · Cooldown '+Math.max(0,Math.ceil((360000-(Date.now()-Number(own.__evolutionAt||0)))/1000))+' s');
+   }
+   await bridge.set(key,{[name]:{[source.id]:5}});
+   const error=await evolve(name,source,target,key);if(error)throw Error(error);
+   const own=(await read(key))[name];
+   if(own[source.id]!==undefined||own[target.id]!==1)throw Error('Quantités incorrectes');
+   const retry=await evolve(name,source,target,key);if(!retry||!retry.startsWith('Évolution disponible'))throw Error('Cooldown non confirmé');
+   notice('TEST RÉUSSI · 5 Welspark → 1 Welthunder · Cooldown OK');
+   return bridge.show('LaTrentaine31 · TEST',visual(target));
+  }catch(err){console.error('[EVO fusion test]',err);return notice('TEST ÉCHOUÉ · '+err.message);}});
  });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
