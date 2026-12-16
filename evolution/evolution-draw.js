@@ -1,4 +1,4 @@
-/* Evolution 0.4 — tirage et collection indépendante */
+/* Evolution 0.5 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -18,7 +18,7 @@ window.AubEvolutionDraw = function(bridge){
   bridge.test(async()=>{
    let lines=[];
    try{await load();await queue.catch(()=>{});const all=await read(),own=Object.hasOwn(all,name.toLowerCase())?all[name.toLowerCase()]:{};
-    lines=Object.entries(own).filter(([id,n])=>id!=='__starter'&&Number(n)>0).map(([id,n])=>(catalog.find(c=>c.id===id)?.name||id)+' ×'+n);
+    lines=Object.entries(own).filter(([id,n])=>!id.startsWith('__')&&Number(n)>0).map(([id,n])=>(catalog.find(c=>c.id===id)?.name||id)+' ×'+n);
     lines.unshift(lines.length+' carte(s) différente(s)');
    }catch(err){console.error('[EVO collection]',err);lines=['Lecture impossible — réessaie.'];}
    const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:99999;pointer-events:none';
@@ -35,6 +35,37 @@ window.AubEvolutionDraw = function(bridge){
   const parts=String(m.text||m.message||'').trim().toLowerCase().split(/\s+/);if(parts[0]!=='!starter')return;
   const name=String(m.nick||m.username||'').trim();if(!/^[a-z0-9_]{1,25}$/i.test(name)||['testuser','testuser1','testuser2','nickname','opponent123'].includes(name.toLowerCase()))return;
   bridge.test(async()=>{try{if(parts.length!==2||!Object.hasOwn(starters,parts[1]))return notice(name+' · !starter plante / feu / eau');await load();const c=catalog.find(c=>c.id===starters[parts[1]]);if(!c)throw Error('Starter introuvable');await queue.catch(()=>{});const all=await read();if(all[name.toLowerCase()]?.__starter)return notice(name+' · Starter déjà choisi !');await image(c);if(!await grant(name,c,true))return notice(name+' · Starter déjà choisi !');return bridge.show(name,visual(c));}catch(err){console.error('[EVO starter]',err);return notice(name+' · Starter : opération non confirmée, réessaie.');}});
+ });
+ const recipes={
+ absintille:['absintox'],acizillon:['acizembrase'],arlequifer:['arlequimetal'],askombre:['askorbeau'],chuilune:['chuiastral'],darkogivre:['darkoblizzard'],deadpoussin:['deadphantome'],kazephyr:['kazelame'],laoidelle:['laoidelia'],matpature:['matpismeuh'],mikaroc:['mikatitan'],pandamoka:['pandarabica'],pikenpousse:['pikenflore'],rawendeau:['rawendeferlante'],shockito:['shockvolt'],spelldraco:['spellhydra'],tormodjo:['tormodkai'],trentachat:['trentanox','trentasol'],welspark:['welthunder'],wilibond:['wilidunk'],yovalarve:['yovaspic']};
+ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ function evolve(name,source,target){const task=queue.catch(()=>{}).then(async()=>{
+  const all=await read(),k=name.toLowerCase(),own=Object.hasOwn(all,k)?all[k]:{};
+  const remaining=360000-(Date.now()-Number(own.__evolutionAt||0));
+  if(remaining>0)return 'Évolution disponible dans '+Math.ceil(remaining/1000)+' s.';
+  const count=Number(own[source.id]||0),before=Number(own[target.id]||0);
+  if(!Number.isSafeInteger(count)||!Number.isSafeInteger(before)||before<0)throw Error('Quantité invalide');
+  if(count<5)return source.name+' : '+count+'/5 exemplaires nécessaires.';
+  await image(target);
+  if(count===5)delete own[source.id];else own[source.id]=count-5;
+  own[target.id]=before+1;own.__evolutionAt=Date.now();all[k]=own;
+  await bridge.set(KEY,all);const check=(await read())[k];
+  if(Number(check?.[source.id]||0)!==count-5||check?.[target.id]!==before+1||check?.__evolutionAt!==own.__evolutionAt)throw Error('Sauvegarde non confirmée');
+  return null;
+ });queue=task;return task;}
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message')return;
+  const parts=String(m.text||m.message||'').trim().split(/\s+/);if(parts[0].toLowerCase()!=='!evolution')return;
+  const name=String(m.nick||m.username||'').trim();if(!/^[a-z0-9_]{1,25}$/i.test(name)||['testuser','testuser1','testuser2','nickname','opponent123'].includes(name.toLowerCase()))return;
+  bridge.test(async()=>{try{await load();const source=catalog.find(c=>c.stage===1&&norm(c.name)===norm(parts[1]||''));
+   if(!source||parts.length>3)return notice(name+' · !evolution <créature de stade I>');
+   const options=recipes[source.id.slice(4)]||[];
+   if(options.length>1&&parts.length!==3)return notice(name+' · !evolution trentachat trentanox / trentasol');
+   const dest=parts.length===3?options.find(x=>x===norm(parts[2])):options[0];
+   const target=catalog.find(c=>c.id==='evo-'+dest&&c.stage===2);if(!target)return notice(name+' · Évolution inconnue.');
+   const error=await evolve(name,source,target);if(error)return notice(name+' · '+error);
+   notice(name+' · ÉVOLUTION : '+source.name+' → '+target.name);return bridge.show(name,visual(target));
+  }catch(err){console.error('[EVO evolution]',err);return notice(name+' · Évolution : opération non confirmée. Vérifie ta collection.');}});
  });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
