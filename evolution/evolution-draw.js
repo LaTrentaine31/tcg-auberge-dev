@@ -1,4 +1,4 @@
-/* Evolution 0.9 — tirage et collection indépendante */
+/* Evolution 0.10 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -147,11 +147,18 @@ window.AubEvolutionDraw = function(bridge){
   }catch(err){console.error('[EVO liaison]',err);return notice('LIAISON ÉCHOUÉE · '+err.message);}});
  });
  // V0.9 : journal et deux inventaires exclusivement fictifs.
- const txKeys={journal:'aubergeEvoTxTestJournalV1',evolution:'aubergeEvoTxTestEvolutionV1',historical:'aubergeEvoTxTestHistoricalV1'};
+ const txKeys={journal:'aubergeEvoTxTestJournalV2',evolution:'aubergeEvoTxTestEvolutionV2',historical:'aubergeEvoTxTestHistoricalV2'};
  const clone=v=>JSON.parse(JSON.stringify(v));
- const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- async function txWrite(key,value){await bridge.set(key,clone(value));if(!equal(await read(key),value))throw Error('Écriture test non confirmée');}
- async function txRecover(){const j=await read(txKeys.journal);if(j.status!=='pending')return j;
+ const canonical=v=>Array.isArray(v)?v.map(canonical):v!==null&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+ const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ async function txWrite(key,value){
+  // Enveloppe non vide, même lorsque l'inventaire est vide.
+  await bridge.set(key,{payload:clone(value)});
+  for(let i=0;i<5;i++){if(i)await new Promise(r=>setTimeout(r,200*i));if(equal((await read(key)).payload,value))return;}
+  throw Error('Écriture non confirmée · '+Object.keys(txKeys).find(k=>txKeys[k]===key));
+ }
+ async function txRead(key){return (await read(key)).payload||{};}
+ async function txRecover(){const j=await txRead(txKeys.journal);if(j.status!=='pending')return j;
   // Annulation idempotente : le journal reste présent jusqu'à confirmation des deux restaurations.
   await txWrite(txKeys.evolution,j.before.evolution);await txWrite(txKeys.historical,j.before.historical);
   const done={...j,status:'rolledback'};await txWrite(txKeys.journal,done);return done;
@@ -167,7 +174,7 @@ window.AubEvolutionDraw = function(bridge){
    await txWrite(txKeys.historical,after.historical);await txWrite(txKeys.journal,{...j,status:'committed'});
    return 'SUCCÈS · 0 Pikenflore · 0 Pikendil · 1 Pikendril';
   }catch(err){await txRecover();if(mode!=='echec'||err.message!=='PANNE SIMULÉE')throw err;
-   if(!equal(await read(txKeys.evolution),before.evolution)||!equal(await read(txKeys.historical),before.historical))throw Error('Restauration incorrecte');
+   if(!equal(await txRead(txKeys.evolution),before.evolution)||!equal(await txRead(txKeys.historical),before.historical))throw Error('Restauration incorrecte');
    return 'ÉCHEC SIMULÉ · 3 Pikenflore · 1 Pikendil · 0 Pikendril · Restauration OK';}
  }
  const txStartup=txRecover().catch(err=>{console.error('[EVO test recovery]',err);return null;});
@@ -176,7 +183,7 @@ window.AubEvolutionDraw = function(bridge){
   const [cmd,mode]=String(m.text||m.message||'').trim().toLowerCase().split(/\s+/);
   if(cmd!=='!testevolutionsecurite'&&cmd!=='!testevolutionsecuritecheck')return;
   bridge.test(async()=>{try{await txStartup;
-   if(cmd==='!testevolutionsecuritecheck'){const j=await txRecover(),a=await read(txKeys.evolution),b=await read(txKeys.historical);return notice('TEST · '+(j.status||'aucun')+' · Pikenflore ×'+Number(a['evo-pikenflore']||0)+' · Pikendil ×'+Number(b['12']||0)+' · Pikendril ×'+Number(a['evo-pikendril']||0));}
+   if(cmd==='!testevolutionsecuritecheck'){const j=await txRecover(),a=await txRead(txKeys.evolution),b=await txRead(txKeys.historical);return notice('TEST · '+(j.status||'aucun')+' · Pikenflore ×'+Number(a['evo-pikenflore']||0)+' · Pikendil ×'+Number(b['12']||0)+' · Pikendril ×'+Number(a['evo-pikendril']||0));}
    if(!['succes','echec','interruption'].includes(mode))return notice('TEST · succes / echec / interruption');
    return notice(await txScenario(mode));
   }catch(err){console.error('[EVO tx test]',err);return notice('TEST ÉCHOUÉ · '+err.message);}});
