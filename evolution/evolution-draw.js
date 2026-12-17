@@ -220,5 +220,25 @@ window.AubEvolutionDraw = function(bridge){
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionanimation')return;bridge.test(async()=>{try{await load();const cards=['evo-acizillon','evo-pikenpousse'].map(id=>catalog.find(c=>c.id===id));await Promise.all(cards.map(image));return animateDuel(cards,duel(...cards,()=>0));}catch(err){return notice('Animation : '+err.message);}});});
 
+ // V0.25 — arène I, test administrateur uniquement, sans écriture.
+ const arenaOne={name:'Sanctuaire Sylvestre',required:'evo-pikenpousse',opponents:['evo-pikenpousse','evo-chuilune','evo-sylvarion']};
+ function arenaPlan(names,own){
+  if(names.length!==3)return {error:'Choisis trois créatures.'};
+  const cards=names.map(n=>catalog.find(c=>norm(c.name)===norm(n)));
+  if(cards.some(c=>!c))return {error:'Créature inconnue.'};
+  if(new Set(cards.map(c=>c.id)).size!==3)return {error:'Trois créatures différentes requises.'};
+  if(!cards.some(c=>c.id===arenaOne.required))return {error:'Pikenpousse obligatoire.'};
+  if(cards.some(c=>!Object.hasOwn(own,c.id)||Number(own[c.id])<1))return {error:'Créature non possédée.'};
+  const opponents=arenaOne.opponents.map(id=>catalog.find(c=>c.id===id));
+  if(opponents.some(c=>!c))throw Error('Catalogue arène incomplet');
+  return {cards,opponents};
+ }
+ function arenaTests(){
+  const names=['Pikenpousse','Acizillon','Welspark'],own={'evo-pikenpousse':1,'evo-acizillon':1,'evo-welspark':1};
+  const p=arenaPlan(names,own),r=teamCombat([p.cards,p.opponents],()=>0);
+  return [['Équipe valide',!p.error],['Ordre conservé',p.cards.map(c=>c.name).join('|')===names.join('|')],['Adversaires',p.opponents.map(c=>c.id).join('|')===arenaOne.opponents.join('|')],['Créature imposée',!!arenaPlan(['Acizillon','Welspark','Chuilune'],own).error],['Possession',!!arenaPlan(names,{}).error],['Doublon',!!arenaPlan(['Pikenpousse','Pikenpousse','Welspark'],own).error],['Taille',!!arenaPlan(names.slice(0,2),own).error],['Inconnue',!!arenaPlan(['Pikenpousse','xyz','Welspark'],own).error],['Simulation',r.log.length>0&&[0,1,null].includes(r.winner)]];
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const parts=String(m.text||m.message||'').trim().split(/\s+/);if(parts[0].toLowerCase()!=='!testevolutionarene')return;bridge.test(async()=>{try{await load();if(parts.length===1){const tests=arenaTests();return notice('ARÈNE I — '+tests.filter(x=>x[1]).length+'/'+tests.length+'\n'+tests.map(([n,ok])=>n+' : '+(ok?'OK':'ERREUR')).join('\n'));}await queue.catch(()=>{});const all=await read(),p=arenaPlan(parts.slice(1),all[owner]||{});if(p.error)return notice(p.error);const r=teamCombat([p.cards,p.opponents]);return notice('TEST · '+arenaOne.name+'\n'+(r.winner===0?'Victoire':r.winner===1?'Défaite':'Égalité')+' · '+r.log.length+' attaques\nAucune récompense');}catch(err){return notice('Test arène : '+err.message);}});});
+
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}try{await grant(name,c);}catch(err){console.error('[EVO draw]',err);return notice('Tirage Évolution non confirmé.');}return bridge.show(name,visual(c));}};
 };
