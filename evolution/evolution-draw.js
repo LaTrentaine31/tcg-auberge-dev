@@ -173,16 +173,17 @@ window.AubEvolutionDraw = function(bridge){
 
 
  // V0.24 — simulation 3 contre 3, aucune écriture.
- function teamCombat(teams,random=Math.random){
+ function teamCombat(teams,random=Math.random,carry=null){
   if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!Array.isArray(t))||![3,6].includes(teams[0].length)||teams[1].length!==teams[0].length)throw Error('Deux équipes de même taille (3 ou 6) requises');
   const state=teams.map(t=>t.map(c=>({hp:combatStats(c).hp,mana:0}))), active=[0,0],log=[];
+  if(carry!==null){if(!Array.isArray(carry)||carry.length!==teams[0].length)throw Error('État invalide');state[0]=carry.map((x,i)=>{const max=combatStats(teams[0][i]);if(!Number.isFinite(x.hp)||x.hp<0||x.hp>max.hp||!Number.isInteger(x.mana)||x.mana<0||x.mana>=max.manaCost)throw Error('État invalide');return {...x};});active[0]=state[0].findIndex(x=>x.hp>0);if(active[0]<0)return {first:null,winner:1,reason:'ko',state,active,log};}
   let actor=random()<.5?0:1,winner=null,round=0,reason='limit';
   const first=actor;
   while(round<50){
    const other=1-actor,a=state[actor][active[actor]],b=state[other][active[other]],hit=combatDamage(teams[actor][active[actor]],teams[other][active[other]],a.mana);
    a.mana=hit.mana;b.hp=Math.max(0,b.hp-hit.damage);round++;
    log.push({actor,active:active.slice(),...hit,state:state.map(t=>t.map(x=>({...x})))});
-   if(b.hp===0){active[other]++;round=0;if(active[other]===teams[other].length){winner=actor;reason='ko';break;}}
+   if(b.hp===0){active[other]++;while(active[other]<state[other].length&&state[other][active[other]].hp===0)active[other]++;round=0;if(active[other]===teams[other].length){winner=actor;reason='ko';break;}}
    actor=other;
   }
   return {first,winner,reason,state,active,log};
@@ -304,6 +305,24 @@ window.AubEvolutionDraw = function(bridge){
   const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionligue')return;
   bridge.test(async()=>{const t=leagueTeamTests();return notice('MOTEUR LIGUE · 6 contre 6\n'+t.filter(Boolean).length+'/'+t.length,5000);});
  });
+
+ // V0.32 — simulation pure de cinq combats, sans sauvegarde.
+ function leagueHeal(cards,state){return state.map((x,i)=>({...x,hp:x.hp===0?0:x.hp+(combatStats(cards[i]).hp-x.hp)/2}));}
+ function leagueRun(cards,opponents,random=Math.random){
+  if(cards.length!==6||opponents.length!==5||opponents.some(t=>t.length!==6))throw Error('Ligue invalide');
+  let carry=null;const rounds=[];
+  for(const enemy of opponents){const r=teamCombat([cards,enemy],random,carry);rounds.push(r);if(r.winner!==0)return {won:false,rounds};carry=leagueHeal(cards,r.state[0]);}
+  return {won:true,rounds};
+ }
+ function leagueChainTests(){
+  const mock=(types,att,defense,mana=2)=>({types,att,defense,mana}),fill=c=>Array.from({length:6},()=>({...c}));
+  const strong=fill(mock(['Feu'],20,20)),weak=fill(mock(['Plante'],1,1)),normal=fill(mock(['Normal'],4,3)),ghost=fill(mock(['Spectre'],4,3));
+  const state=strong.map((c,i)=>({hp:i===0?0:i===1?40:100,mana:1})),healed=leagueHeal(strong,state);
+  const win=leagueRun(strong,Array(5).fill(weak),()=>0),loss=leagueRun(weak,Array(5).fill(strong),()=>0),tie=leagueRun(normal,Array(5).fill(ghost),()=>0);
+  const carry=teamCombat([strong,weak],()=>0,healed);
+  return [healed[0].hp===0,healed[1].hp===70,healed[2].hp===100,healed[1].mana===1,state[1].hp===40,win.won&&win.rounds.length===5,!loss.won&&loss.rounds.length===1,!tie.won&&tie.rounds.length===1,carry.log[0].active[0]===1&&carry.state[0][0].hp===0,teamTests().every(t=>t[1])];
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionchaine')return;bridge.test(async()=>{const t=leagueChainTests();return notice('LIGUE · ENCHAÎNEMENT\n'+t.filter(Boolean).length+'/'+t.length,5000);});});
 
  // V0.30 — public, une demande en attente par joueur.
  const arenaPending=new Set();
