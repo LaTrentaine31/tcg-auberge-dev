@@ -1,4 +1,4 @@
-/* Evolution 0.17 — tirage et collection indépendante */
+/* Evolution 0.18 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -28,7 +28,7 @@ window.AubEvolutionDraw = function(bridge){
   });
  });
  const starters={plante:'evo-pikenpousse',feu:'evo-acizillon',eau:'evo-rawendeau'};
- function notice(message){const el=document.createElement('div');el.style.cssText='position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:99999;background:#101827;color:#fff4d1;border:2px solid #d5ad63;border-radius:12px;padding:20px;text-align:center;font:bold 24px Georgia;pointer-events:none';el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),5500);return 6000;}
+ function notice(message){const el=document.createElement('div');el.style.cssText='position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:99999;background:#101827;color:#fff4d1;border:2px solid #d5ad63;border-radius:12px;padding:20px;text-align:center;font:bold 24px Georgia;pointer-events:none';el.style.whiteSpace="pre-line";el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),5500);return 6000;}
  window.addEventListener('onEventReceived',e=>{
   const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message')return;
   const parts=String(m.text||m.message||'').trim().toLowerCase().split(/\s+/);if(parts[0]!=='!starter')return;
@@ -118,5 +118,30 @@ window.AubEvolutionDraw = function(bridge){
  // Le pont refuse les écritures avant chargement des collections historiques.
  async function startupRecovery(attempt=0){try{const j=await read(realKey);if(j.status!=='pending')return;bridge.test(async()=>{try{const task=queue.catch(()=>{}).then(()=>bridge.historicalCommit(recoverReal));queue=task;const restored=await task;return restored?notice('Évolution interrompue : transaction restaurée.'):100;}catch(err){if(attempt<5&&/Widget réel au repos requis/.test(err.message))setTimeout(()=>startupRecovery(attempt+1),5000);else{console.error('[EVO récupération]',err);return notice('Récupération à vérifier : !evolutionrecuperation');}return 100;}});}catch(err){console.error('[EVO journal démarrage]',err);if(attempt<5)setTimeout(()=>startupRecovery(attempt+1),5000);}}
  setTimeout(()=>startupRecovery(),5000);
+ // V0.18 — table moderne des 18 types, lecture seule.
+ const affinities={
+ Normal:[[],['Roche','Acier'],['Spectre']],
+ Feu:[['Plante','Glace','Insecte','Acier'],['Feu','Eau','Roche','Dragon'],[]],
+ Eau:[['Feu','Sol','Roche'],['Eau','Plante','Dragon'],[]],
+ 'Électrik':[['Eau','Vol'],['Électrik','Plante','Dragon'],['Sol']],
+ Plante:[['Eau','Sol','Roche'],['Feu','Plante','Poison','Vol','Insecte','Dragon','Acier'],[]],
+ Glace:[['Plante','Sol','Vol','Dragon'],['Feu','Eau','Glace','Acier'],[]],
+ Combat:[['Normal','Glace','Roche','Ténèbres','Acier'],['Poison','Vol','Psy','Insecte','Fée'],['Spectre']],
+ Poison:[['Plante','Fée'],['Poison','Sol','Roche','Spectre'],['Acier']],
+ Sol:[['Feu','Électrik','Poison','Roche','Acier'],['Plante','Insecte'],['Vol']],
+ Vol:[['Plante','Combat','Insecte'],['Électrik','Roche','Acier'],[]],
+ Psy:[['Combat','Poison'],['Psy','Acier'],['Ténèbres']],
+ Insecte:[['Plante','Psy','Ténèbres'],['Feu','Combat','Poison','Vol','Spectre','Acier','Fée'],[]],
+ Roche:[['Feu','Glace','Vol','Insecte'],['Combat','Sol','Acier'],[]],
+ Spectre:[['Psy','Spectre'],['Ténèbres'],['Normal']],
+ Dragon:[['Dragon'],['Acier'],['Fée']],
+ 'Ténèbres':[['Psy','Spectre'],['Combat','Ténèbres','Fée'],[]],
+ Acier:[['Glace','Roche','Fée'],['Feu','Eau','Électrik','Acier'],[]],
+ 'Fée':[['Combat','Dragon','Ténèbres'],['Feu','Poison','Acier'],[]]
+ };
+ function affinity(attack,defenders){if(!Object.hasOwn(affinities,attack)||!Array.isArray(defenders)||defenders.length<1||defenders.length>2||new Set(defenders).size!==defenders.length||defenders.some(t=>!Object.hasOwn(affinities,t)))throw Error('Types invalides');const [strong,weak,immune]=affinities[attack];return defenders.reduce((v,t)=>v*(immune.includes(t)?0:strong.includes(t)?2:weak.includes(t)?.5:1),1);}
+ const affinityCases=[['Feu',['Plante'],2],['Eau',['Eau'],.5],['Normal',['Feu'],1],['Électrik',['Sol'],0],['Glace',['Plante','Dragon'],4],['Feu',['Eau','Dragon'],.25],['Feu',['Plante','Dragon'],1],['Dragon',['Dragon','Fée'],0]];
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutiontypes')return;bridge.test(async()=>{try{await load();const valid=catalog.every(c=>Array.isArray(c.types)&&c.types.length>=1&&c.types.length<=2&&new Set(c.types).size===c.types.length&&c.types.every(t=>Object.hasOwn(affinities,t)));const lines=affinityCases.map(([a,b,w])=>{const v=affinity(a,b);return a+' → '+b.join('/')+' : ×'+v+' '+(v===w?'OK':'ERREUR');});const pass=affinityCases.filter(([a,b,w])=>affinity(a,b)===w).length;return notice('AFFINITÉS — '+pass+'/8 · Catalogue '+(valid?'OK':'ERREUR')+'\n'+lines.join('\n'));}catch(err){return notice('Test affinités : '+err.message);}});});
+
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}try{await grant(name,c);}catch(err){console.error('[EVO draw]',err);return notice('Tirage Évolution non confirmé.');}return bridge.show(name,visual(c));}};
 };
