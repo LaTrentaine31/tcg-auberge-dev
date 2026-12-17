@@ -174,7 +174,7 @@ window.AubEvolutionDraw = function(bridge){
 
  // V0.24 — simulation 3 contre 3, aucune écriture.
  function teamCombat(teams,random=Math.random){
-  if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!Array.isArray(t)||t.length!==3))throw Error('Deux équipes de trois requises');
+  if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!Array.isArray(t))||![3,6].includes(teams[0].length)||teams[1].length!==teams[0].length)throw Error('Deux équipes de même taille (3 ou 6) requises');
   const state=teams.map(t=>t.map(c=>({hp:combatStats(c).hp,mana:0}))), active=[0,0],log=[];
   let actor=random()<.5?0:1,winner=null,round=0,reason='limit';
   const first=actor;
@@ -182,7 +182,7 @@ window.AubEvolutionDraw = function(bridge){
    const other=1-actor,a=state[actor][active[actor]],b=state[other][active[other]],hit=combatDamage(teams[actor][active[actor]],teams[other][active[other]],a.mana);
    a.mana=hit.mana;b.hp=Math.max(0,b.hp-hit.damage);round++;
    log.push({actor,active:active.slice(),...hit,state:state.map(t=>t.map(x=>({...x})))});
-   if(b.hp===0){active[other]++;round=0;if(active[other]===3){winner=actor;reason='ko';break;}}
+   if(b.hp===0){active[other]++;round=0;if(active[other]===teams[other].length){winner=actor;reason='ko';break;}}
    actor=other;
   }
   return {first,winner,reason,state,active,log};
@@ -287,6 +287,23 @@ window.AubEvolutionDraw = function(bridge){
 
  function allArenaTests(){const tests=[],now=2000000;let own={};for(let i=1;i<=8;i++){const a=arenas[i-1],required=catalog.find(c=>c.id===a.required),others=catalog.filter(c=>c.stage===1&&c.id!==a.required).slice(0,2),cards=[required,...others],inventory=Object.fromEntries(cards.map(c=>[c.id,1]));const p=arenaPlan(cards.map(c=>c.name),inventory,a);const r=teamCombat([p.cards,p.opponents],()=>0);const change=arenaReward(own,true,now+i*arenaDelay,i);tests.push([a.name,!p.error&&r.log.length>0&&change.next?.__arenas?.[String(i)]?.champion===a.champion&&change.next.__arenaUnlocked===i+1]);own=change.next;}tests.push(['Accès verrouillé',!!arenaReward({},true,now,2).error],['Récompense unique',!!arenaReward(own,true,now+20*arenaDelay,1).error]);return tests;}
  function notificationTests(){const a={},b={};return [['Développement exclu',!recordFirst(a,'dev',true,1,true)&&!a.__arenaFirst],['Défaite exclue',!recordFirst(a,'a',false,2,false)],['Première victoire',recordFirst(a,'a',true,3,false)],['Pseudo et date',a.__arenaFirst['1'].player==='a'&&a.__arenaFirst['1'].at===3],['Victoire suivante',!recordFirst(a,'b',true,4,false)&&a.__arenaFirst['1'].player==='a'],['Historique indépendant',recordFirst(b,'b',true,4,false)]];}
+
+ // V0.31 — six contre six, test privé sans sauvegarde.
+ function leagueTeamTests(){
+  const mock=(types,att=4,defense=3,mana=2)=>({types,att,defense,mana});
+  const fill=c=>Array.from({length:6},()=>({...c}));
+  const strong=mock(['Feu'],20,20,2),weak=mock(['Plante'],1,1,2);
+  const a=teamCombat([fill(strong),fill(weak)],()=>0),b=teamCombat([fill(weak),fill(strong)],()=>.9);
+  const tie=teamCombat([fill(mock(['Normal'])),fill(mock(['Spectre']))],()=>0);
+  const carry=teamCombat([fill(mock(['Feu'],4,20,3)),fill(mock(['Plante'],1,2,2))],()=>0);
+  const i=carry.log.findIndex(h=>h.state[1][0].hp===0),x=carry.log[i],y=carry.log[i+1];
+  let invalid=false;try{teamCombat([fill(strong),fill(weak).slice(0,3)]);}catch(e){invalid=true;}
+  return [a.winner===0,b.winner===1,a.state[1].every(c=>c.hp===0),a.active[1]===6,a.log.filter(h=>h.actor===0).map(h=>h.active[1]).join(',')==='0,1,2,3,4,5',!!y&&y.state[0][0].hp===x.state[0][0].hp-y.damage&&y.state[0][0].mana===x.state[0][0].mana,!!y&&x.state[1][1].hp===10&&x.state[1][1].mana===0,tie.winner===null&&tie.log.length===50,invalid,teamTests().every(t=>t[1])];
+ }
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionligue')return;
+  bridge.test(async()=>{const t=leagueTeamTests();return notice('MOTEUR LIGUE · 6 contre 6\n'+t.filter(Boolean).length+'/'+t.length,5000);});
+ });
 
  // V0.30 — public, une demande en attente par joueur.
  const arenaPending=new Set();
