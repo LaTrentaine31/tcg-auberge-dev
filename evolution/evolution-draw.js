@@ -1,4 +1,4 @@
-/* Evolution 0.11 — tirage et collection indépendante */
+/* Evolution 0.12 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -202,6 +202,11 @@ window.AubEvolutionDraw = function(bridge){
    const countsOK=equal(a,b),listsOK=equal(l.map(Number).sort((a,b)=>a-b),r.map(Number).sort((a,b)=>a-b));
    return notice('SYNC V0.11 · Quantités '+(countsOK?'OK':'DIFFÉRENTES')+' · Listes '+(listsOK?'OK':'DIFFÉRENTES')+' · Pikendil #12 : mémoire '+Number(a[12]||0)+' / sauvegarde '+Number(b[12]||0)+' · Lecture seule');
   }catch(err){console.error('[EVO sync]',err);return notice('SYNC ÉCHOUÉE · '+err.message);}});
+ });
+ // V0.12 : réécriture à l'identique, aucun sacrifice.
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};
+ if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!=='latrentaine31'||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionecriture')return;
+ bridge.test(async()=>{try{if(typeof bridge.historicalWriteProbe!=='function')throw Error('Pont V0.12 absent');await queue.catch(()=>{});await bridge.historicalWriteProbe();return notice('V0.12 · Écriture quantités OK · Écriture listes OK · Mémoire inchangée · Aucun sacrifice');}catch(err){console.error('[EVO write probe]',err);return notice('ÉCRITURE NON CONFIRMÉE · '+err.message);}});
  });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
