@@ -240,5 +240,30 @@ window.AubEvolutionDraw = function(bridge){
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const parts=String(m.text||m.message||'').trim().split(/\s+/);if(parts[0].toLowerCase()!=='!testevolutionarene')return;bridge.test(async()=>{try{await load();if(parts.length===1){const tests=arenaTests();return notice('ARÈNE I — '+tests.filter(x=>x[1]).length+'/'+tests.length+'\n'+tests.map(([n,ok])=>n+' : '+(ok?'OK':'ERREUR')).join('\n'));}await queue.catch(()=>{});const all=await read(),p=arenaPlan(parts.slice(1),all[owner]||{});if(p.error)return notice(p.error);const r=teamCombat([p.cards,p.opponents]);return notice('TEST · '+arenaOne.name+'\n'+(r.winner===0?'Victoire':r.winner===1?'Défaite':'Égalité')+' · '+r.log.length+' attaques\nAucune récompense');}catch(err){return notice('Test arène : '+err.message);}});});
 
+ // V0.26 — récompense et progression atomiques dans la collection Evolution.
+ const arenaDelay=1800000;
+ function arenaReward(own,won,now){
+  if(own.__arenas?.['1'])return {error:'Arène déjà remportée.'};
+  const left=arenaDelay-(now-Number(own.__arenaAt||0));
+  if(left>0)return {error:'Prochaine tentative dans '+Math.ceil(left/60000)+' min.'};
+  const next=clone(own);next.__arenaAt=now;
+  if(won){const n=Number(next['evo-sylvarion']||0);if(!Number.isSafeInteger(n)||n<0)throw Error('Quantité invalide');next['evo-sylvarion']=n+1;next.__arenas={...next.__arenas,'1':{champion:'evo-sylvarion',badge:'sylvestre',at:now}};next.__arenaUnlocked=2;}
+  return {next};
+ }
+ function arenaSave(name,names){const task=queue.catch(()=>{}).then(async()=>{
+  if((await read(realKey)).status==='pending')throw Error('Transaction en attente');
+  const all=await read(),k=name.toLowerCase(),own=all[k]||{},now=Date.now();
+  const check=arenaReward(own,false,now);if(check.error)return check;
+  const p=arenaPlan(names,own);if(p.error)return p;
+  const r=teamCombat([p.cards,p.opponents]);const won=r.winner===0;
+  const change=arenaReward(own,won,now);all[k]=change.next;
+  try{await verifiedWrite(KEY,all);}catch(err){const saved=await read();if(!equal(saved[k],change.next))throw err;}
+  return {won,attacks:r.log.length,draw:r.winner===null};
+ });queue=task;return task;}
+ function arenaRewardTests(){const t=2000000,a=arenaReward({},true,t).next,b=arenaReward({},false,t).next;
+  return [['Carte',a['evo-sylvarion']===1],['Badge',a.__arenas['1'].badge==='sylvestre'],['Déblocage',a.__arenaUnlocked===2],['Victoire unique',!!arenaReward(a,true,t+arenaDelay).error],['Défaite sans carte',!b['evo-sylvarion']],['Défaite sans badge',!b.__arenas],['Délai',!!arenaReward(b,true,t+1).error],['Expiration',!!arenaReward(b,true,t+arenaDelay).next],['Inventaire conservé',arenaReward({'evo-pikenpousse':3},true,t).next['evo-pikenpousse']===3]];
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const parts=String(m.text||m.message||'').trim().split(/\s+/);if(parts[0].toLowerCase()!=='!testevolutionrecompense')return;bridge.test(async()=>{try{await load();if(parts.length===1){const tests=arenaRewardTests();return notice('RÉCOMPENSES — '+tests.filter(x=>x[1]).length+'/'+tests.length+'\n'+tests.map(([n,ok])=>n+' : '+(ok?'OK':'ERREUR')).join('\n'));}if(parts[1]==='etat'){await queue.catch(()=>{});const own=(await read())[owner]||{};return notice('Sylvarion ×'+Number(own['evo-sylvarion']||0)+'\nBadge : '+(own.__arenas?.['1']?.badge||'aucun')+'\nArène accessible : '+(own.__arenaUnlocked||1));}const r=await arenaSave(owner,parts.slice(1));return notice(r.error||((r.won?'Victoire — Sylvarion + Badge Sylvestre':r.draw?'Égalité':'Défaite')+'\n'+r.attacks+' attaques'));}catch(err){console.error('[EVO arène]',err);return notice('Sauvegarde arène non confirmée.');}});});
+
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}try{await grant(name,c);}catch(err){console.error('[EVO draw]',err);return notice('Tirage Évolution non confirmé.');}return bridge.show(name,visual(c));}};
 };
