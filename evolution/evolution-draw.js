@@ -1,4 +1,4 @@
-/* Evolution 0.15 — tirage et collection indépendante */
+/* Evolution 0.16 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -19,7 +19,7 @@ window.AubEvolutionDraw = function(bridge){
    let lines=[];
    try{await load();await queue.catch(()=>{});const all=await read(),own=Object.hasOwn(all,name.toLowerCase())?all[name.toLowerCase()]:{};
     lines=Object.entries(own).filter(([id,n])=>!id.startsWith('__')&&Number(n)>0).map(([id,n])=>(catalog.find(c=>c.id===id)?.name||id)+' ×'+n);
-    lines.unshift(lines.length+' carte(s) différente(s)');
+    lines.unshift(lines.length+' carte(s) différente(s) · quantités sauvegardées');
    }catch(err){console.error('[EVO collection]',err);lines=['Lecture impossible — réessaie.'];}
    const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:99999;pointer-events:none';
    const box=document.createElement('div');box.style.cssText='background:#101827f5;color:#fff4d1;border:3px solid #d5ad63;border-radius:16px;padding:24px 36px;max-width:85vw;text-align:center;font: bold 24px Georgia;box-shadow:0 0 24px #000';
@@ -232,10 +232,24 @@ window.AubEvolutionDraw = function(bridge){
    const j={status:'pending',before,after,at:Date.now(),source:source.id,target:target.id};await verifiedWrite(realKey,j);
    try{for(let i=0;i<3;i++){const fresh=await read(realStores[i]);if(!equal(fresh,all[i])||!equal(snapshot(),mem))throw Error('Modification concurrente');fresh[owner]=clone(after[i]);await verifiedWrite(realStores[i],fresh);}
     const saved=await realState();if(!equal(userState(saved),after)||!equal(snapshot(),mem))throw Error('Vérification finale non conforme');apply({counts:saved[1],lists:saved[2]});await verifiedWrite(realKey,{...j,status:'committed'});
-   }catch(err){const current=await read(realKey);if(current.status==='committed')return null;await recoverReal(snapshot,apply);throw err;}return null;
-  }));queue=task;const result=await task;if(result)return notice(result);notice(name+' · ÉVOLUTION : '+source.name+' → '+target.name);return bridge.show(name,visual(target));
+   }catch(err){const current=await read(realKey);if(current.status==='committed'&&current.at===j.at&&equal(current.after,j.after)){const saved=await realState();if(!equal(userState(saved),after))throw Error('Journal validé mais inventaire divergent');apply({counts:saved[1],lists:saved[2]});return null;}await recoverReal(snapshot,apply);throw err;}return null;
+  }));queue=task;const result=await task;if(result)return notice(result);return showCommitted(name,target);
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const cmd=String(m.text||m.message||'').trim().toLowerCase();if(cmd!=='!evolutionrecuperation')return;bridge.test(async()=>{try{await queue.catch(()=>{});return notice(await bridge.historicalCommit(recoverReal)?'Transaction restaurée':'Aucune transaction en attente');}catch(err){return notice('Récupération non confirmée : '+err.message);}});});
+ // V0.16 : séparer le résultat durable de la présentation.
+ function showCommitted(name,target){
+  try{notice(name+' · Évolution enregistrée : '+target.name);return bridge.show(name,visual(target));}
+  catch(err){console.error('[EVO animation après validation]',err);return notice('Évolution enregistrée : '+target.name+' · animation indisponible. Aucun nouveau sacrifice.');}
+ }
+ // Rejouer uniquement la présentation de la dernière transaction validée.
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};
+  if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionconfirmation')return;
+  bridge.test(async()=>{try{await load();await queue.catch(()=>{});const j=await read(realKey);if(j.status!=='committed')return notice('Aucune évolution validée à afficher.');const target=catalog.find(c=>c.id===j.target);if(!target)throw Error('Carte introuvable');const all=await realState();if(!equal(userState(all),j.after))return notice('Journal validé, inventaire modifié depuis : aucune écriture.');await image(target);return showCommitted(owner,target);}catch(err){console.error('[EVO confirmation]',err);return notice('Test visuel indisponible : '+err.message);}});
+ });
+ // Récupération au démarrage : uniquement si un journal pending existe.
+ // Le pont refuse les écritures avant chargement des collections historiques.
+ async function startupRecovery(attempt=0){try{const j=await read(realKey);if(j.status!=='pending')return;bridge.test(async()=>{try{const task=queue.catch(()=>{}).then(()=>bridge.historicalCommit(recoverReal));queue=task;const restored=await task;return restored?notice('Évolution interrompue : transaction restaurée.'):100;}catch(err){if(attempt<5&&/Widget réel au repos requis/.test(err.message))setTimeout(()=>startupRecovery(attempt+1),5000);else{console.error('[EVO récupération]',err);return notice('Récupération à vérifier : !evolutionrecuperation');}return 100;}});}catch(err){console.error('[EVO journal démarrage]',err);if(attempt<5)setTimeout(()=>startupRecovery(attempt+1),5000);}}
+ setTimeout(()=>startupRecovery(),5000);
  // V0.15 : préparation unique, réservée au propriétaire, sans modifier l'historique.
  window.addEventListener('onEventReceived',e=>{
   const d=e.detail||{},m=d.event?.data||d.event||{};
@@ -249,14 +263,8 @@ window.AubEvolutionDraw = function(bridge){
     const j=await read(realKey);if(j.status==='pending')throw Error('Transaction en attente : !evolutionrecuperation');
     const id='evo-pikenflore',target='evo-pikendril',n=Number(counts[12]||0);
     if(cmd==='!testevolutionreelcheck')return 'Pikenflore ×'+Number(own[id]||0)+' · Pikendil #12 ×'+n+' · Pikendril ×'+Number(own[target]||0)+' · Journal : '+(j.status||'aucun');
-    if(own.__testPreparationV15)return 'Préparation déjà effectuée. Aucun ajout.';
-    if(!Number.isSafeInteger(n)||n<1||!lists.map(Number).includes(12))throw Error('Pikendil #12 manquant');
-    if(Date.now()-Number(own.__evolutionAt||0)<360000)throw Error('Cooldown actif');
-    if(Number(own[id]||0)!==0)throw Error('Préparation réservée à un inventaire sans Pikenflore');
-    const fresh=await read();if(!equal(fresh,all[0]))throw Error('Modification concurrente');
-    own[id]=3;own.__testPreparationV15=true;fresh[owner]=own;
-    await verifiedWrite(KEY,fresh);
-    return 'PRÉPARATION OK · 3 Pikenflore · Pikendil #12 ×'+n+' · Pikendril ×'+Number(own[target]||0)+' · Aucun sacrifice';
+    if(cmd==='!testevolutionpreparation')return 'Préparation désactivée. Aucun ajout.';
+
    }));queue=task;return notice(await task);
   }catch(err){console.error('[EVO preparation]',err);return notice('PRÉPARATION / CONTRÔLE : '+err.message);}});
  });
