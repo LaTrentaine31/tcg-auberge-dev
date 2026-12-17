@@ -324,6 +324,13 @@ window.AubEvolutionDraw = function(bridge){
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionchaine')return;bridge.test(async()=>{const t=leagueChainTests();return notice('LIGUE · ENCHAÎNEMENT\n'+t.filter(Boolean).length+'/'+t.length,5000);});});
 
+
+ // V0.33 — équipes réelles, simulation privée sans écriture.
+ const leagueIds=[["evo-chuiastral", "evo-pandarabica", "evo-laoidelia", "evo-sylvarion", "evo-nereissa", "evo-morthelia"], ["evo-wilidunk", "evo-matpismeuh", "evo-welthunder", "evo-kazestorm", "evo-voltharion", "evo-ignarok"], ["evo-askorbeau", "evo-deadphantome", "evo-absintenebre", "evo-nereissa", "evo-morthelia", "evo-drakhael"], ["evo-pikendril", "evo-laoidelia", "evo-kazestorm", "evo-rawendral", "evo-cryosthal", "evo-drakhael"], ["evo-nereissa", "evo-voltharion", "evo-morthelia", "evo-cryosthal", "evo-drakhael", "evo-absinte-absolue"]];
+ function leagueOpponents(){return leagueIds.map(t=>t.map(id=>{const c=catalog.find(x=>x.id===id);if(!c)throw Error('Carte Ligue absente : '+id);return c;}));}
+ function leagueRosterTests(){const t=leagueOpponents(),before=JSON.stringify(catalog);const player=t[4];const r=leagueRun(player,t,()=>0);return [...t.map(a=>a.length===6&&new Set(a.map(c=>c.id)).size===6&&a.every(c=>c.image&&c.types.length)),t[2].some(c=>c.types.includes('Poison')),t[4][5].id==='evo-absinte-absolue',r.rounds.length>=1&&r.rounds.length<=5,r.won=== (r.rounds.length===5&&r.rounds.every(x=>x.winner===0)),JSON.stringify(catalog)===before];}
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionconseil')return;bridge.test(async()=>{try{await load();const t=leagueRosterTests();return notice('LIGUE · CONSEIL\n'+t.filter(Boolean).length+'/'+t.length,5000);}catch(err){console.error('[EVO Ligue]',err);return notice('LIGUE · Test impossible',5000);}});});
+
  // V0.30 — public, une demande en attente par joueur.
  const arenaPending=new Set();
  window.addEventListener('onEventReceived',e=>{
