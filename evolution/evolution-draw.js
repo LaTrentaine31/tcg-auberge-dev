@@ -1,4 +1,4 @@
-/* Evolution 0.10 — tirage et collection indépendante */
+/* Evolution 0.11 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -187,6 +187,21 @@ window.AubEvolutionDraw = function(bridge){
    if(!['succes','echec','interruption'].includes(mode))return notice('TEST · succes / echec / interruption');
    return notice(await txScenario(mode));
   }catch(err){console.error('[EVO tx test]',err);return notice('TEST ÉCHOUÉ · '+err.message);}});
+ });
+ // V0.11 : diagnostic sans écriture sur les collections historiques.
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};
+  if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!=='latrentaine31'||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionsync')return;
+  bridge.test(async()=>{try{
+   if(typeof bridge.historicalSnapshot!=='function')throw Error('Pont V0.11 absent');
+   await queue.catch(()=>{});await load();
+   const mem=await bridge.historicalSnapshot(),k='latrentaine31';
+   const counts=await read('revealedCountsByUser'),lists=await read('revealedCardsByUser');
+   if(!Object.hasOwn(counts,k)||!Object.hasOwn(lists,k))throw Error('Profil historique absent');
+   const a=mem.counts[k]||{},b=counts[k]||{},l=mem.lists[k]||[],r=lists[k]||[];
+   const countsOK=equal(a,b),listsOK=equal(l.map(Number).sort((a,b)=>a-b),r.map(Number).sort((a,b)=>a-b));
+   return notice('SYNC V0.11 · Quantités '+(countsOK?'OK':'DIFFÉRENTES')+' · Listes '+(listsOK?'OK':'DIFFÉRENTES')+' · Pikendil #12 : mémoire '+Number(a[12]||0)+' / sauvegarde '+Number(b[12]||0)+' · Lecture seule');
+  }catch(err){console.error('[EVO sync]',err);return notice('SYNC ÉCHOUÉE · '+err.message);}});
  });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
