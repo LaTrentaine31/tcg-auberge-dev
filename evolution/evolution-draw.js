@@ -1,4 +1,4 @@
-/* Evolution 0.19 — tirage et collection indépendante */
+/* Evolution 0.20 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -148,6 +148,31 @@ window.AubEvolutionDraw = function(bridge){
  function combatDamage(a,b,mana=0){const s=combatStats(a);combatStats(b);if(!Number.isSafeInteger(mana)||mana<0||mana>=s.manaCost)throw Error('Mana invalide');let type=a.types[0],multiplier=affinity(type,b.types);for(const t of a.types.slice(1)){const v=affinity(t,b.types);if(v>multiplier){type=t;multiplier=v;}}const special=mana+1>=s.manaCost;return {type,multiplier,special,damage:a.att*multiplier*(special?1.5:1),mana:special?0:mana+1};}
  function damageTests(){const c=id=>{const x=catalog.find(c=>c.id==='evo-'+id);if(!x)throw Error('Carte absente : '+id);return x;};const a=c('acizillon'),p=c('pikenpousse');const mock=(types,att=4,mana=2)=>({types,att,mana,defense:3});const fire=mock(['Feu']),plant=mock(['Plante']);const tests=[['PV Pikenpousse',combatStats(p).hp,15],['Acizillon spécial',combatDamage(a,p).damage,9],['Pikenpousse spécial',combatDamage(p,a).damage,1.5],['Attaque normale',combatDamage(fire,plant).damage,8],['Mana après attaque',combatDamage(fire,plant).mana,1],['Attaque spéciale',combatDamage(fire,plant,1).damage,12],['Mana après spécial',combatDamage(fire,plant,1).mana,0],['Meilleur type',combatDamage(mock(['Feu','Vol']),mock(['Combat'])).type,'Vol'],['Immunité',combatDamage(mock(['Électrik']),mock(['Sol'])).damage,0],['Double faiblesse',combatDamage(mock(['Glace']),mock(['Plante','Dragon'])).damage,16],['Double résistance',combatDamage(fire,mock(['Eau','Dragon'])).damage,1]];return tests;}
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutiondegats')return;bridge.test(async()=>{try{await load();const tests=damageTests(),pass=tests.filter(([,a,b])=>a===b).length;return notice('DÉGÂTS — '+pass+'/'+tests.length+'\n'+tests.map(([n,a,b])=>n+' : '+a+' '+(a===b?'OK':'ERREUR')).join('\n'));}catch(err){return notice('Test dégâts : '+err.message);}});});
+
+ // V0.20 — duel pur, un tour = une attaque, sans accès aux sauvegardes.
+ function duel(a,b,random=Math.random){
+  const cards=[a,b], hp=cards.map(c=>combatStats(c).hp), mana=[0,0], log=[];
+  let actor=random()<.5?0:1, winner=null;
+  const first=actor;
+  for(let turn=1;turn<=50;turn++){
+   const other=1-actor, hit=combatDamage(cards[actor],cards[other],mana[actor]);
+   mana[actor]=hit.mana;hp[other]=Math.max(0,hp[other]-hit.damage);
+   log.push({turn,actor,...hit,hp:hp.slice(),manaAfter:mana.slice()});
+   if(hp[other]===0){winner=actor;break;}actor=other;
+  }
+  return {first,winner,hp,mana,log};
+ }
+ function duelTests(){
+  const c=id=>{const x=catalog.find(c=>c.id==='evo-'+id);if(!x)throw Error('Carte absente : '+id);return x;};
+  const pairs=[['acizillon','pikenpousse'],['rawendeau','acizillon'],['pikendril','rawendral'],['kazestorm','kazestorm']];
+  const results=pairs.map(([a,b])=>{const cards=[c(a),c(b)],r=duel(...cards,()=>0);return {cards,r};});
+  const mock=types=>({types,att:4,defense:3,mana:2});
+  const tie=duel(mock(['Normal']),mock(['Spectre']),()=>0);
+  const mirror=duel(c('kazestorm'),c('kazestorm'),()=>.9);
+  const tests=[results[0].r.winner===0,results[1].r.winner===0,results[2].r.winner!==null,results[3].r.winner===0,mirror.winner===1,tie.winner===null&&tie.log.length===50&&tie.hp.every(x=>x===15),results.every(({r})=>r.log.every((x,i)=>x.actor===(r.first+i)%2&&x.hp.every(h=>h>=0))),results.every(({r})=>r.winner===null||r.hp[1-r.winner]===0)];
+  return {results,tests};
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutioncombat')return;bridge.test(async()=>{try{await load();const {results,tests}=duelTests();return notice('COMBATS — '+tests.filter(Boolean).length+'/'+tests.length+'\n'+results.map(({cards,r})=>cards.map(c=>c.name).join(' VS ')+' : '+(r.winner===null?'Égalité':cards[r.winner].name)+' · '+r.log.length+' tours').join('\n')+'\nImmunité mutuelle : '+(tests[5]?'OK':'ERREUR'));}catch(err){return notice('Test combat : '+err.message);}});});
 
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}try{await grant(name,c);}catch(err){console.error('[EVO draw]',err);return notice('Tirage Évolution non confirmé.');}return bridge.show(name,visual(c));}};
 };
