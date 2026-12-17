@@ -334,6 +334,48 @@ window.AubEvolutionDraw = function(bridge){
  function leagueBalanceTests(){const before=JSON.stringify(catalog),teams=leagueOpponents();const pairs=teams.flat().map(c=>[c,catalog.find(x=>x.id===c.id)]);return [teams.length===5,teams.every(t=>t.length===6),pairs.every(([c,o])=>c!==o),pairs.every(([c,o])=>c.att===Math.max(1,Math.round(o.att*.45))),pairs.every(([c,o])=>c.defense===Math.max(1,Math.round(o.defense*.45))),pairs.every(([c,o])=>c.mana===o.mana),pairs.every(([c,o])=>JSON.stringify(c.types)===JSON.stringify(o.types)),pairs.every(([c])=>combatStats(c).hp===c.defense*5),teams[4][5].id==='evo-absinte-absolue',JSON.stringify(catalog)===before];}
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionequilibrage')return;bridge.test(async()=>{try{await load();const t=leagueBalanceTests();return notice('LIGUE · ÉQUILIBRAGE\n'+t.filter(Boolean).length+'/'+t.length,5000);}catch(err){console.error('[EVO Ligue]',err);return notice('LIGUE · Test impossible',5000);}});});
 
+ // V0.35 — Ligue : progression atomique, commande publique désactivée.
+ const leagueDelay=43200000, leaguePrizeId='evo-absinte-absolue';
+ function leagueEligibility(own,now){
+  if(own.__league?.won)return 'Ligue déjà remportée.';
+  if(!arenas.every((a,i)=>own.__arenas?.[String(i+1)]?.badge===a.badge))return 'Les huit badges sont nécessaires.';
+  if(own.__leagueAt&&now-Number(own.__leagueAt)<leagueDelay)return 'Prochaine tentative dans '+Math.ceil((leagueDelay-now+Number(own.__leagueAt))/60000)+' min.';
+  return null;
+ }
+ function leaguePlan(names,own){
+  if(names.length!==6)return {error:'Six créatures nécessaires.'};
+  const cards=names.map(n=>catalog.find(c=>norm(c.name)===norm(n)||norm(c.id.slice(4))===norm(n)));
+  if(cards.some(c=>!c||c.id===leaguePrizeId))return {error:'Créature non admissible.'};
+  if(new Set(cards.map(c=>c.id)).size!==6)return {error:'Six créatures différentes nécessaires.'};
+  if(cards.some(c=>!Number.isSafeInteger(own[c.id])||own[c.id]<1))return {error:'Créature non possédée.'};
+  return {cards};
+ }
+ function leagueReward(own,won,now){
+  const error=leagueEligibility(own,now);if(error)return {error};
+  const next=clone(own);next.__leagueAt=now;
+  if(won){next[leaguePrizeId]=1;next.__league={won:true,at:now,insignia:'insigne-evolution-absolue',title:'Maître de l’Évolution'};}
+  return {next};
+ }
+ function leagueRecord(all,name,won,now,development){if(!won||development||all.__leagueFirst)return false;all.__leagueFirst={player:name,at:now};return true;}
+ function leagueSave(name,names){const task=queue.catch(()=>{}).then(async()=>{
+  if((await read(realKey)).status==='pending')throw Error('Transaction en attente');
+  await load();const all=await read(),k=name.toLowerCase(),own=Object.hasOwn(all,k)?all[k]:{},now=Date.now();
+  const error=leagueEligibility(own,now);if(error)return {error};const plan=leaguePlan(names,own);if(plan.error)return plan;
+  const result=leagueRun(plan.cards,leagueOpponents());const change=leagueReward(own,result.won,now);
+  Object.defineProperty(all,k,{value:change.next,enumerable:true,writable:true,configurable:true});
+  const first=leagueRecord(all,name,result.won,now,false);
+  await verifiedWrite(KEY,all);return {...result,first};
+ });queue=task;return task;}
+ async function leagueRewardTests(){
+  const now=100000000,own={__arenas:Object.fromEntries(arenas.map((a,i)=>[String(i+1),{badge:a.badge}]))};
+  const cards=catalog.filter(c=>c.stage===1).slice(0,6);cards.forEach(c=>own[c.id]=1);const names=cards.map(c=>c.name);
+  const win=leagueReward(own,true,now).next,loss=leagueReward(own,false,now).next,all={};
+  const first=leagueRecord(all,'alpha',true,now,false),second=leagueRecord(all,'beta',true,now,false);
+  const key='aubergeEvolutionLeagueTestV35';const fixture={winner:win,loser:loss,__leagueFirst:all.__leagueFirst};await verifiedWrite(key,fixture);const saved=await read(key);
+  return [!!leagueEligibility({},now),!leagueEligibility(own,now),!leaguePlan(names,own).error,!!leaguePlan(names.slice(1),own).error,!!leaguePlan(Array(6).fill(names[0]),own).error,!!leaguePlan(names,{ }).error,!!leagueEligibility(loss,now+leagueDelay-1),!leagueEligibility(loss,now+leagueDelay),!loss[leaguePrizeId]&&!loss.__league,win[leaguePrizeId]===1&&win.__league.won&&!!win.__league.insignia&&!!win.__league.title,!!leagueEligibility(win,now+leagueDelay),first&&!second&&all.__leagueFirst.player==='alpha'&&!leagueRecord({},'test',true,now,true),cards.every(c=>win[c.id]===1)&&!own[leaguePrizeId],equal(saved,fixture)];
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionliguerecompense')return;bridge.test(async()=>{try{await load();const t=await leagueRewardTests();return notice('LIGUE · RÉCOMPENSES\n'+t.filter(Boolean).length+'/'+t.length,5000);}catch(err){console.error('[EVO Ligue]',err);return notice('LIGUE · Sauvegarde test non confirmée',5000);}});});
+
  // V0.30 — public, une demande en attente par joueur.
  const arenaPending=new Set();
  window.addEventListener('onEventReceived',e=>{
