@@ -1,4 +1,4 @@
-/* Evolution 0.30 — tirage et collection indépendante */
+/* Evolution 0.36 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -375,6 +375,32 @@ window.AubEvolutionDraw = function(bridge){
   return [!!leagueEligibility({},now),!leagueEligibility(own,now),!leaguePlan(names,own).error,!!leaguePlan(names.slice(1),own).error,!!leaguePlan(Array(6).fill(names[0]),own).error,!!leaguePlan(names,{ }).error,!!leagueEligibility(loss,now+leagueDelay-1),!leagueEligibility(loss,now+leagueDelay),!loss[leaguePrizeId]&&!loss.__league,win[leaguePrizeId]===1&&win.__league.won&&!!win.__league.insignia&&!!win.__league.title,!!leagueEligibility(win,now+leagueDelay),first&&!second&&all.__leagueFirst.player==='alpha'&&!leagueRecord({},'test',true,now,true),cards.every(c=>win[c.id]===1)&&!own[leaguePrizeId],equal(saved,fixture)];
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionliguerecompense')return;bridge.test(async()=>{try{await load();const t=await leagueRewardTests();return notice('LIGUE · RÉCOMPENSES\n'+t.filter(Boolean).length+'/'+t.length,5000);}catch(err){console.error('[EVO Ligue]',err);return notice('LIGUE · Sauvegarde test non confirmée',5000);}});});
+
+ // V0.36 — Ligue publique, notifications compactes, couronnement spécial sur autorisation.
+ const leagueNames=['Astrélys','Varkhan','Nyxaris','Aetherion','Absinte, l’Absolue'];
+ const leaguePending=new Set();
+ function leaguePrize(name,special=false){
+  const c=catalog.find(c=>c.id===leaguePrizeId),root=document.createElement('div');
+  root.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:99999;pointer-events:none;color:#fff4d1;font:bold 28px Georgia;text-shadow:0 2px 6px black';
+  const box=document.createElement('div');box.style.cssText='text-align:center';root.append(box);
+  const title=document.createElement('div');title.textContent=(special?'Premier couronnement · ':'')+name+' — Maître de l’Évolution';box.append(title);
+  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:center;gap:24px;margin:12px';box.append(row);
+  for(const [src,h] of [[c.image,'35vh'],['https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/recompenses/insigne-evolution-absolue.webp','22vh']]){const img=document.createElement('img');img.src=src;img.style.cssText='height:'+h+';max-width:32vw;object-fit:contain;filter:drop-shadow(0 3px 8px black)';row.append(img);}
+  document.body.append(root);const duration=special?20000:15000;setTimeout(()=>root.remove(),duration);return duration+500;
+ }
+ function leagueScenes(name,r){
+  if(r.error)return notice(name+' · '+r.error,3000);
+  let offset=5500;notice(name+' · Entrée dans la Ligue',5000);
+  r.rounds.forEach((round,i)=>{if(round.winner===0&&i<4){setTimeout(()=>notice(name+' · '+leagueNames[i]+' vaincu',3000),offset);offset+=3500;}else if(round.winner!==0){setTimeout(()=>notice(name+' · Échec contre '+leagueNames[i],3000),offset);offset+=3500;}});
+  if(r.won){setTimeout(()=>leaguePrize(name),offset);offset+=15500;}return offset;
+ }
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message')return;
+  const p=String(m.text||m.message||'').trim().split(/\s+/),cmd=p[0].toLowerCase(),name=String(m.nick||m.username||'').trim(),k=name.toLowerCase();
+  if(cmd==='!couronnement'&&k===owner){bridge.test(async()=>{try{await load();const first=(await read()).__leagueFirst;if(!first)return notice('Aucun premier vainqueur enregistré.',3000);return leaguePrize(first.player,true);}catch(err){console.error(err);return notice('Couronnement indisponible.',3000);}});return;}
+  if(cmd!=='!ligue'||! /^[a-z0-9_]{1,25}$/i.test(name)||['testuser','testuser1','testuser2','nickname','opponent123'].includes(k)||leaguePending.has(k))return;
+  leaguePending.add(k);bridge.test(async()=>{try{if(p.length!==7)return notice(name+' · Six créatures nécessaires.',3000);return leagueScenes(name,await leagueSave(name,p.slice(1)));}catch(err){console.error('[EVO Ligue publique]',err);return notice(name+' · Résultat non confirmé. Vérifie ta progression.',3000);}finally{leaguePending.delete(k);}});
+ });
 
  // V0.30 — public, une demande en attente par joueur.
  const arenaPending=new Set();
