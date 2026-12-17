@@ -1,4 +1,4 @@
-/* Evolution 0.14 — tirage et collection indépendante */
+/* Evolution 0.15 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -236,5 +236,29 @@ window.AubEvolutionDraw = function(bridge){
   }));queue=task;const result=await task;if(result)return notice(result);notice(name+' · ÉVOLUTION : '+source.name+' → '+target.name);return bridge.show(name,visual(target));
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const cmd=String(m.text||m.message||'').trim().toLowerCase();if(cmd!=='!evolutionrecuperation')return;bridge.test(async()=>{try{await queue.catch(()=>{});return notice(await bridge.historicalCommit(recoverReal)?'Transaction restaurée':'Aucune transaction en attente');}catch(err){return notice('Récupération non confirmée : '+err.message);}});});
+ // V0.15 : préparation unique, réservée au propriétaire, sans modifier l'historique.
+ window.addEventListener('onEventReceived',e=>{
+  const d=e.detail||{},m=d.event?.data||d.event||{};
+  if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;
+  const cmd=String(m.text||m.message||'').trim().toLowerCase();
+  if(!['!testevolutionpreparation','!testevolutionreelcheck'].includes(cmd))return;
+  bridge.test(async()=>{try{
+   await load();const task=queue.catch(()=>{}).then(()=>bridge.historicalCommit(async(snapshot)=>{
+    const all=await realState(),mem=snapshot(),[own,counts,lists]=userState(all);
+    if(!equal(mem.counts,all[1])||!equal(mem.lists,all[2]))throw Error('Collections historiques divergentes');
+    const j=await read(realKey);if(j.status==='pending')throw Error('Transaction en attente : !evolutionrecuperation');
+    const id='evo-pikenflore',target='evo-pikendril',n=Number(counts[12]||0);
+    if(cmd==='!testevolutionreelcheck')return 'Pikenflore ×'+Number(own[id]||0)+' · Pikendil #12 ×'+n+' · Pikendril ×'+Number(own[target]||0)+' · Journal : '+(j.status||'aucun');
+    if(own.__testPreparationV15)return 'Préparation déjà effectuée. Aucun ajout.';
+    if(!Number.isSafeInteger(n)||n<1||!lists.map(Number).includes(12))throw Error('Pikendil #12 manquant');
+    if(Date.now()-Number(own.__evolutionAt||0)<360000)throw Error('Cooldown actif');
+    if(Number(own[id]||0)!==0)throw Error('Préparation réservée à un inventaire sans Pikenflore');
+    const fresh=await read();if(!equal(fresh,all[0]))throw Error('Modification concurrente');
+    own[id]=3;own.__testPreparationV15=true;fresh[owner]=own;
+    await verifiedWrite(KEY,fresh);
+    return 'PRÉPARATION OK · 3 Pikenflore · Pikendil #12 ×'+n+' · Pikendril ×'+Number(own[target]||0)+' · Aucun sacrifice';
+   }));queue=task;return notice(await task);
+  }catch(err){console.error('[EVO preparation]',err);return notice('PRÉPARATION / CONTRÔLE : '+err.message);}});
+ });
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
