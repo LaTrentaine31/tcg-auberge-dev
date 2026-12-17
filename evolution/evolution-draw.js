@@ -174,6 +174,35 @@ window.AubEvolutionDraw = function(bridge){
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutioncombat')return;bridge.test(async()=>{try{await load();const {results,tests}=duelTests();return notice('COMBATS — '+tests.filter(Boolean).length+'/'+tests.length+'\n'+results.map(({cards,r})=>cards.map(c=>c.name).join(' VS ')+' : '+(r.winner===null?'Égalité':cards[r.winner].name)+' · '+r.log.length+' tours').join('\n')+'\nImmunité mutuelle : '+(tests[5]?'OK':'ERREUR'));}catch(err){return notice('Test combat : '+err.message);}});});
 
+
+ // V0.24 — simulation 3 contre 3, aucune écriture.
+ function teamCombat(teams,random=Math.random){
+  if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!Array.isArray(t)||t.length!==3))throw Error('Deux équipes de trois requises');
+  const state=teams.map(t=>t.map(c=>({hp:combatStats(c).hp,mana:0}))), active=[0,0],log=[];
+  let actor=random()<.5?0:1,winner=null,round=0,reason='limit';
+  const first=actor;
+  while(round<50){
+   const other=1-actor,a=state[actor][active[actor]],b=state[other][active[other]],hit=combatDamage(teams[actor][active[actor]],teams[other][active[other]],a.mana);
+   a.mana=hit.mana;b.hp=Math.max(0,b.hp-hit.damage);round++;
+   log.push({actor,active:active.slice(),...hit,state:state.map(t=>t.map(x=>({...x})))});
+   if(b.hp===0){active[other]++;round=0;if(active[other]===3){winner=actor;reason='ko';break;}}
+   actor=other;
+  }
+  return {first,winner,reason,state,active,log};
+ }
+ function teamTests(){
+  const mock=(types,att=4,defense=3,mana=2)=>({types,att,defense,mana});
+  const strong=mock(['Feu'],20,20,2),weak=mock(['Plante'],1,1,2),fill=c=>[c,c,c];
+  const r=teamCombat([fill(strong),fill(weak)],()=>0),rev=teamCombat([fill(weak),fill(strong)],()=>.9);
+  const n=mock(['Normal']),g=mock(['Spectre']),tie=teamCombat([fill(n),fill(g)],()=>0);
+  const carry=teamCombat([fill(mock(['Feu'],4,20,3)),fill(mock(['Plante'],1,2,2))],()=>0);
+  const ko=carry.log.findIndex(x=>x.state[1][0].hp===0),before=carry.log[ko],after=carry.log[ko+1];
+  let invalid=false;try{teamCombat([[n],fill(g)]);}catch(e){invalid=true;}
+  const tests=[['Victoire A',r.winner===0],['Victoire B',rev.winner===1],['Trois KO',r.state[1].every(x=>x.hp===0)],['Ordre',r.log.map(x=>x.active[1]).join(',')==='0,1,1,2,2'],['PV conservés',!!after&&after.state[0][0].hp===before.state[0][0].hp-after.damage],['Mana conservé',!!after&&after.state[0][0].mana===before.state[0][0].mana&&before.state[0][0].mana>0],['Nouvelle créature',!!after&&before.state[1][1].hp===10&&before.state[1][1].mana===0&&after.active[1]===1],['Égalité',tie.winner===null&&tie.log.length===50],['Équipe invalide',invalid],['Alternance',carry.log.every((x,i)=>x.actor===(carry.first+i)%2)]];
+  return tests;
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionequipe')return;bridge.test(async()=>{try{const tests=teamTests();return notice('ÉQUIPES — '+tests.filter(x=>x[1]).length+'/'+tests.length+'\n'+tests.map(([n,ok])=>n+' : '+(ok?'OK':'ERREUR')).join('\n'));}catch(err){return notice('Test équipe : '+err.message);}});});
+
  // V0.21 — scène indépendante, médias du combat historique, aucune écriture.
  function animateDuel(cards,r){
   const root=document.createElement('div');root.style.cssText='position:fixed;inset:0;z-index:99999;pointer-events:none;display:grid;place-items:center;font:bold 24px Georgia;color:#fff4d1';
