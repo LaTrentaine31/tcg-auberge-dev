@@ -1,4 +1,4 @@
-/* Evolution 0.21 — tirage et collection indépendante */
+/* Evolution 0.27 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -28,7 +28,7 @@ window.AubEvolutionDraw = function(bridge){
   });
  });
  const starters={plante:'evo-pikenpousse',feu:'evo-acizillon',eau:'evo-rawendeau'};
- function notice(message){const el=document.createElement('div');el.style.cssText='position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:99999;background:#101827;color:#fff4d1;border:2px solid #d5ad63;border-radius:12px;padding:20px;text-align:center;font:bold 24px Georgia;pointer-events:none';el.style.whiteSpace="pre-line";el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),5500);return 6000;}
+ function notice(message,duration=5500){const el=document.createElement('div');el.style.cssText='position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:99999;background:#101827;color:#fff4d1;border:2px solid #d5ad63;border-radius:12px;padding:20px;text-align:center;font:bold 24px Georgia;pointer-events:none';el.style.whiteSpace="pre-line";el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),duration);return duration+500;}
  window.addEventListener('onEventReceived',e=>{
   const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message')return;
   const parts=String(m.text||m.message||'').trim().toLowerCase().split(/\s+/);if(parts[0]!=='!starter')return;
@@ -214,7 +214,7 @@ window.AubEvolutionDraw = function(bridge){
   const status=document.createElement('div');status.style.cssText='height:1.5em;margin-top:8px;font-size:clamp(18px,2.8vh,30px);text-shadow:0 2px 4px black,0 0 8px black';content.append(status);
   function update(hp){sides.forEach((s,i)=>{const ratio=Math.max(0,Math.min(1,hp[i]/combatStats(cards[i]).hp));s.fill.style.width=(100*ratio)+'%';s.fill.style.background=ratio<=.3?'#e34c4c':ratio<=.6?'#e5ad36':'#36b967';});}
   const timers=[];const later=(fn,ms)=>timers.push(setTimeout(fn,ms));let audio;function media(src,loop=false){video.src=src;video.loop=loop;video.play().catch(()=>{});}
-  update(cards.map(c=>combatStats(c).hp),[0,0]);status.textContent='';document.body.append(root);
+  update(r.initial||cards.map(c=>combatStats(c).hp),[0,0]);status.textContent='';document.body.append(root);
   r.log.forEach((hit,i)=>later(()=>{const a=hit.actor,b=1-a;status.textContent='';const distance=a===0?65:-65;sides[a].img.animate([{transform:'translateX(0)'},{transform:'translateX('+distance+'px) scale(1.05)'},{transform:'translateX(0)'}],{duration:650});sides[b].img.animate([{filter:'brightness(1)'},{filter:'brightness(2)'},{filter:'brightness(1)'}],{duration:500});media('https://cdn.streamelements.com/uploads/01k6d7gc06x60kss6tk5efmcyw.webm');try{if(audio)audio.pause();audio=new Audio('https://cdn.streamelements.com/uploads/01kg4y1vg6n6hq9dtbwbgsvdem.ogg');audio.volume=.5;audio.play().catch(()=>{});}catch(e){}update(hit.hp,hit.manaAfter);},1000+i*1500));
   const finish=1000+r.log.length*1500;later(()=>{status.textContent=r.winner===null?'ÉGALITÉ':'VICTOIRE — '+cards[r.winner].name;if(r.winner!==null){const loser=sides[1-r.winner],winner=sides[r.winner];loser.img.style.filter='grayscale(.85) brightness(.65)';loser.ko.style.display='block';winner.img.style.filter='drop-shadow(0 0 18px #f6cf65)';winner.img.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:900,iterations:2});status.style.cssText+=';color:#ffe19a;font-size:clamp(20px,3.5vh,38px)';media('https://cdn.streamelements.com/uploads/01k6d7gb42c6z0ghv08nqxng4s.webm',true);}},finish);later(()=>{timers.forEach(clearTimeout);video.pause();if(audio)audio.pause();root.remove();},finish+3500);return finish+4000;
  }
@@ -250,20 +250,46 @@ window.AubEvolutionDraw = function(bridge){
   if(won){const n=Number(next['evo-sylvarion']||0);if(!Number.isSafeInteger(n)||n<0)throw Error('Quantité invalide');next['evo-sylvarion']=n+1;next.__arenas={...next.__arenas,'1':{champion:'evo-sylvarion',badge:'sylvestre',at:now}};next.__arenaUnlocked=2;}
   return {next};
  }
- function arenaSave(name,names){const task=queue.catch(()=>{}).then(async()=>{
+ function arenaSave(name,names,development=true){const task=queue.catch(()=>{}).then(async()=>{
   if((await read(realKey)).status==='pending')throw Error('Transaction en attente');
   const all=await read(),k=name.toLowerCase(),own=all[k]||{},now=Date.now();
   const check=arenaReward(own,false,now);if(check.error)return check;
   const p=arenaPlan(names,own);if(p.error)return p;
   const r=teamCombat([p.cards,p.opponents]);const won=r.winner===0;
   const change=arenaReward(own,won,now);all[k]=change.next;
-  try{await verifiedWrite(KEY,all);}catch(err){const saved=await read();if(!equal(saved[k],change.next))throw err;}
-  return {won,attacks:r.log.length,draw:r.winner===null};
+  const first=recordFirst(all,name,won,now,development);
+  try{await verifiedWrite(KEY,all);}catch(err){const saved=await read();if(!equal(saved[k],change.next)||(first&&!equal(saved.__arenaFirst,all.__arenaFirst)))throw err;}
+  return {won,attacks:r.log.length,draw:r.winner===null,first,teams:[p.cards,p.opponents],combat:r};
  });queue=task;return task;}
  function arenaRewardTests(){const t=2000000,a=arenaReward({},true,t).next,b=arenaReward({},false,t).next;
   return [['Carte',a['evo-sylvarion']===1],['Badge',a.__arenas['1'].badge==='sylvestre'],['Déblocage',a.__arenaUnlocked===2],['Victoire unique',!!arenaReward(a,true,t+arenaDelay).error],['Défaite sans carte',!b['evo-sylvarion']],['Défaite sans badge',!b.__arenas],['Délai',!!arenaReward(b,true,t+1).error],['Expiration',!!arenaReward(b,true,t+arenaDelay).next],['Inventaire conservé',arenaReward({'evo-pikenpousse':3},true,t).next['evo-pikenpousse']===3]];
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const parts=String(m.text||m.message||'').trim().split(/\s+/);if(parts[0].toLowerCase()!=='!testevolutionrecompense')return;bridge.test(async()=>{try{await load();if(parts.length===1){const tests=arenaRewardTests();return notice('RÉCOMPENSES — '+tests.filter(x=>x[1]).length+'/'+tests.length+'\n'+tests.map(([n,ok])=>n+' : '+(ok?'OK':'ERREUR')).join('\n'));}if(parts[1]==='etat'){await queue.catch(()=>{});const own=(await read())[owner]||{};return notice('Sylvarion ×'+Number(own['evo-sylvarion']||0)+'\nBadge : '+(own.__arenas?.['1']?.badge||'aucun')+'\nArène accessible : '+(own.__arenaUnlocked||1));}const r=await arenaSave(owner,parts.slice(1));return notice(r.error||((r.won?'Victoire — Sylvarion + Badge Sylvestre':r.draw?'Égalité':'Défaite')+'\n'+r.attacks+' attaques'));}catch(err){console.error('[EVO arène]',err);return notice('Sauvegarde arène non confirmée.');}});});
+
+
+ function recordFirst(all,name,won,now,development){
+  if(!won||development||all.__arenaFirst?.['1'])return false;
+  all.__arenaFirst={...all.__arenaFirst,'1':{player:name,at:now,champion:'evo-sylvarion'}};return true;
+ }
+ function arenaPrize(name){
+  const c=catalog.find(c=>c.id==='evo-sylvarion');
+  const root=document.createElement('div');root.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:99999;pointer-events:none;color:#fff4d1;font:bold 24px Georgia;text-shadow:0 2px 5px black';
+  const box=document.createElement('div');box.style.cssText='text-align:center';root.append(box);
+  const title=document.createElement('div');title.textContent=name+' — Victoire contre Sylvarion';box.append(title);
+  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:center;gap:24px;margin:12px';box.append(row);
+  for(const [src,h] of [[c.image,'29vh'],['https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/badges/sylvestre.webp','17vh']]){const img=document.createElement('img');img.src=src;img.style.cssText='height:'+h+';max-width:28vw;object-fit:contain;filter:drop-shadow(0 3px 8px black)';row.append(img);}
+  const label=document.createElement('div');label.textContent='Sylvarion + Badge Sylvestre';box.append(label);document.body.append(root);setTimeout(()=>root.remove(),7000);return 7500;
+ }
+ function arenaReplay(name,teams,r){
+  // Reuse the V23 duel renderer, grouped by the active pair; retain actual HP on entry.
+  const groups=[];for(const hit of r.log){const key=hit.active.join(',');let g=groups[groups.length-1];if(!g||g.key!==key){g={key,active:hit.active.slice(),log:[]};groups.push(g);}g.log.push(hit);}
+  let offset=0;const previous=teams.map(t=>t.map(c=>({hp:combatStats(c).hp,mana:0})));
+  for(const g of groups){const cards=g.active.map((n,i)=>teams[i][n]);const initial=g.active.map((n,i)=>previous[i][n].hp);const log=g.log.map(h=>({...h,hp:g.active.map((n,i)=>h.state[i][n].hp)}));const last=log[log.length-1];const winner=last.hp[0]===0?1:last.hp[1]===0?0:null;const segment={log,winner,initial};setTimeout(()=>animateDuel(cards,segment),offset);offset+=1000+log.length*1500+4000;for(let i=0;i<2;i++)for(let j=0;j<3;j++)previous[i][j]={...last.state[i][j]};}
+  setTimeout(()=>arenaPrize(name),offset);return offset+7500;
+ }
+ function arenaNotification(name,r){if(r.error)return notice(name+' · '+r.error,3000);if(!r.won)return notice(name+' · '+(r.draw?'Égalité':'Défaite')+' contre Sylvarion',3000);return r.first?arenaReplay(name,r.teams,r.combat):arenaPrize(name);}
+ function notificationTests(){const a={},b={};return [['Développement exclu',!recordFirst(a,'dev',true,1,true)&&!a.__arenaFirst],['Défaite exclue',!recordFirst(a,'a',false,2,false)],['Première victoire',recordFirst(a,'a',true,3,false)],['Pseudo et date',a.__arenaFirst['1'].player==='a'&&a.__arenaFirst['1'].at===3],['Victoire suivante',!recordFirst(a,'b',true,4,false)&&a.__arenaFirst['1'].player==='a'],['Historique indépendant',recordFirst(b,'b',true,4,false)]];}
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const parts=String(m.text||m.message||'').trim().toLowerCase().split(/\s+/);if(parts[0]!=='!testevolutionnotification')return;bridge.test(async()=>{try{await load();const mode=parts[1];if(!mode){const t=notificationTests();return notice('NOTIFICATIONS — '+t.filter(x=>x[1]).length+'/'+t.length+'\n'+t.map(([n,v])=>n+' : '+(v?'OK':'ERREUR')).join('\n'));}if(mode==='defaite')return arenaNotification(owner,{won:false});if(mode==='refus')return arenaNotification(owner,{error:'Arène déjà remportée.'});if(mode==='victoire')return arenaPrize(owner);if(mode==='premiere'){const own=(await read())[owner]||{},p=arenaPlan(['pikenpousse','pikendril','welspark'],own);if(p.error)return notice(p.error);const teams=[p.cards,p.opponents];const combat=teamCombat(teams,()=>0);if(combat.winner!==0)return notice('Simulation sans victoire');return arenaReplay(owner,teams,combat);}return notice('Mode inconnu');}catch(err){return notice('Test notification : '+err.message);}});});
 
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}try{await grant(name,c);}catch(err){console.error('[EVO draw]',err);return notice('Tirage Évolution non confirmé.');}return bridge.show(name,visual(c));}};
 };
