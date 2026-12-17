@@ -1,4 +1,4 @@
-/* Evolution 0.20 — tirage et collection indépendante */
+/* Evolution 0.21 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -173,6 +173,24 @@ window.AubEvolutionDraw = function(bridge){
   return {results,tests};
  }
  window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutioncombat')return;bridge.test(async()=>{try{await load();const {results,tests}=duelTests();return notice('COMBATS — '+tests.filter(Boolean).length+'/'+tests.length+'\n'+results.map(({cards,r})=>cards.map(c=>c.name).join(' VS ')+' : '+(r.winner===null?'Égalité':cards[r.winner].name)+' · '+r.log.length+' tours').join('\n')+'\nImmunité mutuelle : '+(tests[5]?'OK':'ERREUR'));}catch(err){return notice('Test combat : '+err.message);}});});
+
+ // V0.21 — scène indépendante, médias du combat historique, aucune écriture.
+ function animateDuel(cards,r){
+  const root=document.createElement('div');root.style.cssText='position:fixed;inset:0;z-index:99999;pointer-events:none;display:grid;place-items:center;font:bold 24px Georgia;color:#fff4d1';
+  const panel=document.createElement('div');panel.style.cssText='position:relative;width:min(78vw,1000px);padding:20px;box-sizing:border-box;text-align:center;overflow:hidden';root.append(panel);
+  const video=document.createElement('video');video.muted=true;video.playsInline=true;video.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.65;pointer-events:none';panel.append(video);
+  const content=document.createElement('div');content.style.cssText='position:relative;z-index:1';panel.append(content);
+  const title=document.createElement('div');title.textContent='LES CHRONIQUES DE L’ÉVOLUTION';title.style.cssText='color:#efc879;text-shadow:0 2px 5px black;font-size:30px';content.append(title);
+  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:center;gap:7vw;margin:15px 0';content.append(row);
+  const sides=cards.map((c,i)=>{const box=document.createElement('div');box.style.cssText='width:min(26vw,310px);text-shadow:0 2px 4px black';const img=document.createElement('img');img.src=c.image;img.style.cssText='width:100%;height: min(52vh,440px);object-fit:contain;filter:drop-shadow(0 5px 8px #000);display:block';box.append(img);const name=document.createElement('div');name.textContent=c.name;box.append(name);const bars=['PV','MANA'].map((label,j)=>{const text=document.createElement('div');text.style.fontSize='19px';const track=document.createElement('div');track.style.cssText='height:12px;background:#17202e;border:1px solid #d5ad63;border-radius:8px;overflow:hidden;margin:4px 0';const fill=document.createElement('div');fill.style.cssText='height:100%;transition:width .45s;background:'+(j?'#4b9eea':'#36b967');track.append(fill);box.append(text,track);return {text,fill,label};});row.append(box);return {img,bars};});
+  const status=document.createElement('div');status.style.cssText='background:#101827e8;border:2px solid #d5ad63;border-radius:10px;padding:12px;min-height:60px;text-shadow:0 2px 3px black';content.append(status);
+  function update(hp,mana){sides.forEach((s,i)=>{[hp[i],mana[i]].forEach((v,j)=>{const max=j?cards[i].mana:combatStats(cards[i]).hp;s.bars[j].text.textContent=s.bars[j].label+' '+v+' / '+max;s.bars[j].fill.style.width=(100*v/max)+'%';});});}
+  const timers=[];const later=(fn,ms)=>timers.push(setTimeout(fn,ms));let audio;function media(src,loop=false){video.src=src;video.loop=loop;video.play().catch(()=>{});}
+  update(cards.map(c=>combatStats(c).hp),[0,0]);status.textContent='DUEL — '+cards[r.first].name+' commence';document.body.append(root);
+  r.log.forEach((hit,i)=>later(()=>{const a=hit.actor,b=1-a;status.textContent='Tour '+hit.turn+' · '+cards[a].name+' · '+(hit.special?'ATTAQUE SPÉCIALE':'Attaque')+' '+hit.type+' · −'+hit.damage+' PV · ×'+hit.multiplier;const distance=a===0?65:-65;sides[a].img.animate([{transform:'translateX(0)'},{transform:'translateX('+distance+'px) scale(1.05)'},{transform:'translateX(0)'}],{duration:650});sides[b].img.animate([{filter:'brightness(1)'},{filter:'brightness(2)'},{filter:'brightness(1)'}],{duration:500});media('https://cdn.streamelements.com/uploads/01k6d7gc06x60kss6tk5efmcyw.webm');try{if(audio)audio.pause();audio=new Audio('https://cdn.streamelements.com/uploads/01kg4y1vg6n6hq9dtbwbgsvdem.ogg');audio.volume=.5;audio.play().catch(()=>{});}catch(e){}update(hit.hp,hit.manaAfter);},1000+i*1500));
+  const finish=1000+r.log.length*1500;later(()=>{status.textContent=r.winner===null?'ÉGALITÉ':'VICTOIRE — '+cards[r.winner].name;if(r.winner!==null){sides[1-r.winner].img.style.opacity='.35';media('https://cdn.streamelements.com/uploads/01k6d7gb42c6z0ghv08nqxng4s.webm',true);}},finish);later(()=>{timers.forEach(clearTimeout);video.pause();if(audio)audio.pause();root.remove();},finish+3500);return finish+4000;
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionanimation')return;bridge.test(async()=>{try{await load();const cards=['evo-acizillon','evo-pikenpousse'].map(id=>catalog.find(c=>c.id===id));await Promise.all(cards.map(image));return animateDuel(cards,duel(...cards,()=>0));}catch(err){return notice('Animation : '+err.message);}});});
 
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}try{await grant(name,c);}catch(err){console.error('[EVO draw]',err);return notice('Tirage Évolution non confirmé.');}return bridge.show(name,visual(c));}};
 };
