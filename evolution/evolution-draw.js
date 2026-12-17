@@ -1,4 +1,4 @@
-/* Evolution 0.13 — tirage et collection indépendante */
+/* Evolution 0.14 — tirage et collection indépendante */
 window.AubEvolutionDraw = function(bridge){
  const KEY='aubergeEvolutionCollectionsV1';
  let catalog=[], pool=[], loading=null, queue=Promise.resolve();
@@ -58,7 +58,7 @@ window.AubEvolutionDraw = function(bridge){
   const parts=String(m.text||m.message||'').trim().split(/\s+/);if(parts[0].toLowerCase()!=='!evolution')return;
   const name=String(m.nick||m.username||'').trim();if(!/^[a-z0-9_]{1,25}$/i.test(name)||['testuser','testuser1','testuser2','nickname','opponent123'].includes(name.toLowerCase()))return;
   bridge.test(async()=>{try{await load();const source=catalog.find(c=>c.stage===1&&norm(c.name)===norm(parts[1]||''));
-   if(!source||parts.length>3)return notice(name+' · !evolution <créature de stade I>');
+   if(!source){const a=catalog.find(c=>c.stage===2&&norm(c.name)===norm(parts[1]||''));if(a&&advancedRecipes[a.id.slice(4)]&&parts.length===2){if(name.toLowerCase()!=='latrentaine31')return notice('Évolution avancée en test privé.');return await realAdvanced(name,a);}return notice(name+' · !evolution <créature>');}if(parts.length>3)return notice('Syntaxe incorrecte');
    const options=recipes[source.id.slice(4)]||[];
    if(options.length>1&&parts.length!==3)return notice(name+' · !evolution trentachat trentanox / trentasol');
    const dest=parts.length===3?options.find(x=>x===norm(parts[2])):options[0];
@@ -208,5 +208,33 @@ window.AubEvolutionDraw = function(bridge){
  if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!=='latrentaine31'||String(m.text||m.message||'').trim().toLowerCase()!=='!testevolutionecriture')return;
  bridge.test(async()=>{try{if(typeof bridge.historicalLock!=='function')throw Error('Pont V0.13 absent');await queue.catch(()=>{});await bridge.historicalLock(async snapshot=>{const before=snapshot(),pairs=[['revealedCountsByUser',before.counts],['revealedCardsByUser',before.lists]];for(const [key,value] of pairs)if(!equal(await bridge.get(key),value))throw Error('Divergence avant écriture : '+key);for(const [key,value] of pairs){if(!equal(await bridge.get(key),value)||!equal(snapshot(),before))throw Error('Modification concurrente : '+key);await bridge.set(key,value);let ok=false;for(const delay of [0,350,700,1400,2800]){if(delay)await new Promise(r=>setTimeout(r,delay));if(equal(await bridge.get(key),value)){ok=true;break;}}if(!ok)throw Error('Relecture non confirmée : '+key);}if(!equal(snapshot(),before))throw Error('Mémoire modifiée pendant le test');});return notice('V0.13 · Écriture quantités OK · Écriture listes OK · Mémoire inchangée · Aucun sacrifice');}catch(err){console.error('[EVO write probe]',err);return notice('ÉCRITURE NON CONFIRMÉE · '+err.message);}});
  });
+
+ // V0.14 : transaction réelle contrôlée, un seul compte, journal durable.
+ const realKey='aubergeEvolutionRealJournalV1', owner='latrentaine31';
+ const realStores=[KEY,'revealedCountsByUser','revealedCardsByUser'];
+ async function verifiedWrite(key,value){await bridge.set(key,value);for(const delay of [0,350,700,1400,2800]){if(delay)await new Promise(r=>setTimeout(r,delay));if(equal(await bridge.get(key),value))return;}throw Error('Écriture non confirmée : '+key);}
+ async function realState(){return Promise.all(realStores.map(k=>read(k)));}
+ function userState(all){return all.map((v,i)=>clone(v[owner]??(i===2?[]:{})));}
+ async function recoverReal(snapshot,apply){const j=await read(realKey);if(j.status!=='pending')return false;
+  const all=await realState(),u=userState(all);if(!u.every((v,i)=>equal(v,j.before[i])||equal(v,j.after[i])))throw Error('Journal divergent : intervention manuelle requise');
+  const mem=snapshot();if(![mem.counts[owner]||{},mem.lists[owner]||[]].every((v,i)=>equal(v,j.before[i+1])||equal(v,j.after[i+1])))throw Error('Mémoire divergente : intervention manuelle requise');
+  for(let i=0;i<3;i++){const fresh=await read(realStores[i]);const v=fresh[owner]??(i===2?[]:{});if(!equal(v,j.before[i])&&!equal(v,j.after[i]))throw Error('Modification concurrente');fresh[owner]=clone(j.before[i]);await verifiedWrite(realStores[i],fresh);}
+  const restored=await realState();apply({counts:restored[1],lists:restored[2]});await verifiedWrite(realKey,{...j,status:'rolledback'});return true;
+ }
+ async function realAdvanced(name,source){if(typeof bridge.historicalCommit!=='function')return notice('Pont V0.14 absent');
+  const target=catalog.find(c=>c.id==='evo-'+advancedRecipes[source.id.slice(4)]),id=historicalIds[source.id.slice(4)];if(!target||!id)throw Error('Recette inconnue');
+  await image(target);const task=queue.catch(()=>{}).then(()=>bridge.historicalCommit(async(snapshot,apply)=>{
+   if(await recoverReal(snapshot,apply))return 'Transaction précédente restaurée. Relance la commande.';
+   const all=await realState(),mem=snapshot();if(!equal(mem.counts,all[1])||!equal(mem.lists,all[2]))throw Error('Collections historiques divergentes');
+   const before=userState(all),[e,c,l]=before;const n=Number(c[id]||0);if(!Number.isSafeInteger(n)||n<1||!l.map(Number).includes(id))return 'Carte historique #'+id+' manquante ou incohérente.';
+   if(Date.now()-Number(e.__evolutionAt||0)<360000)return 'Cooldown actif.';if(Number(e[source.id]||0)<3)return source.name+' : '+Number(e[source.id]||0)+'/3 exemplaires nécessaires.';
+   const plan=advancedPlan({evolution:e,historical:c},source,target,id,Date.now()),after=[plan.evolution,plan.historical,n===1?l.filter(x=>Number(x)!==id):clone(l)];
+   const j={status:'pending',before,after,at:Date.now(),source:source.id,target:target.id};await verifiedWrite(realKey,j);
+   try{for(let i=0;i<3;i++){const fresh=await read(realStores[i]);if(!equal(fresh,all[i])||!equal(snapshot(),mem))throw Error('Modification concurrente');fresh[owner]=clone(after[i]);await verifiedWrite(realStores[i],fresh);}
+    const saved=await realState();if(!equal(userState(saved),after)||!equal(snapshot(),mem))throw Error('Vérification finale non conforme');apply({counts:saved[1],lists:saved[2]});await verifiedWrite(realKey,{...j,status:'committed'});
+   }catch(err){const current=await read(realKey);if(current.status==='committed')return null;await recoverReal(snapshot,apply);throw err;}return null;
+  }));queue=task;const result=await task;if(result)return notice(result);notice(name+' · ÉVOLUTION : '+source.name+' → '+target.name);return bridge.show(name,visual(target));
+ }
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').toLowerCase()!==owner)return;const cmd=String(m.text||m.message||'').trim().toLowerCase();if(cmd!=='!evolutionrecuperation')return;bridge.test(async()=>{try{await queue.catch(()=>{});return notice(await bridge.historicalCommit(recoverReal)?'Transaction restaurée':'Aucune transaction en attente');}catch(err){return notice('Récupération non confirmée : '+err.message);}});});
  return {async tryDraw(name){if(Math.random()>=.15)return false;let c;try{await load();c=pick();await image(c);}catch(e){console.warn('[EVO] Tirage historique de secours',e);return false;}await grant(name,c);return bridge.show(name,visual(c));}};
 };
