@@ -19,7 +19,8 @@
         "ligue"
       ],
       "statsStatus": "provisoire",
-      "typesStatus": "provisoire"
+      "typesStatus": "provisoire",
+      "publicNumber": "E050"
     },
     {
       "id": "evo-absintenebre",
@@ -36,7 +37,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/absintenebre.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E003"
     },
     {
       "id": "evo-absintille",
@@ -52,7 +54,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/absintille.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E001"
     },
     {
       "id": "evo-absintox",
@@ -68,7 +71,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/absintox.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E002"
     },
     {
       "id": "evo-acizembrase",
@@ -85,7 +89,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/acizembrase.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E005"
     },
     {
       "id": "evo-acizferno",
@@ -102,7 +107,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/acizferno.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E006"
     },
     {
       "id": "evo-acizillon",
@@ -119,7 +125,8 @@
       "obtention": [
         "tirage",
         "starter"
-      ]
+      ],
+      "publicNumber": "E004"
     },
     {
       "id": "evo-arlequifer",
@@ -135,7 +142,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/arlequifer.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E007"
     },
     {
       "id": "evo-arlequimetal",
@@ -152,7 +160,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/arlequimetal.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E008"
     },
     {
       "id": "evo-askombre",
@@ -168,7 +177,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/askombre.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E009"
     },
     {
       "id": "evo-askorbeau",
@@ -185,7 +195,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/askorbeau.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E010"
     },
     {
       "id": "evo-chuiastral",
@@ -202,7 +213,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/chuiastral.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E012"
     },
     {
       "id": "evo-chuilune",
@@ -218,7 +230,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/chuilune.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E011"
     },
     {
       "id": "evo-cryosthal",
@@ -235,7 +248,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/cryosthal.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E051"
     },
     {
       "id": "evo-darkoblizzard",
@@ -252,7 +266,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/darkoblizzard.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E014"
     },
     {
       "id": "evo-darkogivre",
@@ -268,7 +283,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/darkogivre.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E013"
     },
     {
       "id": "evo-deadphantome",
@@ -285,7 +301,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/deadphantome.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E016"
     },
     {
       "id": "evo-deadpoussin",
@@ -301,7 +318,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/deadpoussin.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E015"
     },
     {
       "id": "evo-drakhael",
@@ -318,7 +336,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/drakhael.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E052"
     },
     {
       "id": "evo-granithor",
@@ -335,7 +354,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/granithor.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E053"
     },
     {
       "id": "evo-ignarok",
@@ -352,7 +372,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/ignarok.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E054"
     },
     {
       "id": "evo-kazelame",
@@ -369,7 +390,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/kazelame.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E018"
     },
     {
       "id": "evo-kazephyr",
@@ -385,7 +407,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/kazephyr.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E017"
     },
     {
       "id": "evo-kazestorm",
@@ -402,7 +425,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/kazestorm.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E019"
     },
     {
       "id": "evo-laoidelia",
@@ -419,7 +443,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/laoidelia.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E021"
     },
     {
       "id": "evo-laoidelle",
@@ -435,7 +460,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/laoidelle.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E020"
     },
     {
       "id": "evo-matpature",
@@ -451,7 +477,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/matpature.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E022"
     },
     {
       "id": "evo-matpismeuh",
@@ -468,7 +495,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/matpismeuh.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E023"
     },
     {
       "id": "evo-mikaroc",
@@ -484,7 +512,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/mikaroc.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E024"
     },
     {
       "id": "evo-mikatitan",
@@ -501,7 +530,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/mikatitan.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E025"
     },
     {
       "id": "evo-morthelia",
@@ -518,7 +548,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/morthelia.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E055"
     },
     {
       "id": "evo-nereissa",
@@ -535,7 +566,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/nereissa.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E056"
     },
     {
       "id": "evo-pandamoka",
@@ -551,7 +583,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pandamoka.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E026"
     },
     {
       "id": "evo-pandarabica",
@@ -568,7 +601,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pandarabica.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E027"
     },
     {
       "id": "evo-pikendril",
@@ -585,7 +619,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pikendril.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E030"
     },
     {
       "id": "evo-pikenflore",
@@ -601,7 +636,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/pikenflore.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E029"
     },
     {
       "id": "evo-pikenpousse",
@@ -618,7 +654,8 @@
       "obtention": [
         "tirage",
         "starter"
-      ]
+      ],
+      "publicNumber": "E028"
     },
     {
       "id": "evo-rawendeau",
@@ -635,7 +672,8 @@
       "obtention": [
         "tirage",
         "starter"
-      ]
+      ],
+      "publicNumber": "E031"
     },
     {
       "id": "evo-rawendeferlante",
@@ -651,7 +689,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/rawendeferlante.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E032"
     },
     {
       "id": "evo-rawendral",
@@ -668,7 +707,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/rawendral.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E033"
     },
     {
       "id": "evo-shockfoudre",
@@ -685,7 +725,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/shockfoudre.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E036"
     },
     {
       "id": "evo-shockito",
@@ -701,7 +742,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/shockito.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E034"
     },
     {
       "id": "evo-shockvolt",
@@ -717,7 +759,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/shockvolt.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E035"
     },
     {
       "id": "evo-spelldraco",
@@ -733,7 +776,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/spelldraco.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E037"
     },
     {
       "id": "evo-spellhydra",
@@ -750,7 +794,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/spellhydra.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E038"
     },
     {
       "id": "evo-sylvarion",
@@ -767,7 +812,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/sylvarion.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E057"
     },
     {
       "id": "evo-tormodjo",
@@ -783,7 +829,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/tormodjo.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E039"
     },
     {
       "id": "evo-tormodkai",
@@ -799,7 +846,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/tormodkai.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E040"
     },
     {
       "id": "evo-trentachat",
@@ -815,7 +863,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/trentachat.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E041"
     },
     {
       "id": "evo-trentanox",
@@ -832,7 +881,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/trentanox.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E042"
     },
     {
       "id": "evo-trentasol",
@@ -849,7 +899,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/trentasol.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E043"
     },
     {
       "id": "evo-voltharion",
@@ -866,7 +917,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/champions/voltharion.webp",
       "obtention": [
         "arene"
-      ]
+      ],
+      "publicNumber": "E058"
     },
     {
       "id": "evo-welspark",
@@ -882,7 +934,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/welspark.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E044"
     },
     {
       "id": "evo-welthunder",
@@ -899,7 +952,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/welthunder.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E045"
     },
     {
       "id": "evo-wilibond",
@@ -915,7 +969,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/wilibond.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E046"
     },
     {
       "id": "evo-wilidunk",
@@ -932,7 +987,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/wilidunk.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E047"
     },
     {
       "id": "evo-yovalarve",
@@ -948,7 +1004,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/yovalarve.webp",
       "obtention": [
         "tirage"
-      ]
+      ],
+      "publicNumber": "E048"
     },
     {
       "id": "evo-yovaspic",
@@ -965,7 +1022,8 @@
       "image": "https://latrentaine31.github.io/tcg-auberge-dev/evolution/images/creatures/yovaspic.webp",
       "obtention": [
         "evolution"
-      ]
+      ],
+      "publicNumber": "E049"
     }
   ]
 }
