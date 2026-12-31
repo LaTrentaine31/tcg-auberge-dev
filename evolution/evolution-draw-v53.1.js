@@ -18,7 +18,7 @@ window.AubEvolutionDraw = function(bridge){
   bridge.test(async()=>{
    let lines=[];
    try{await load();await queue.catch(()=>{});const all=await read(),own=Object.hasOwn(all,name.toLowerCase())?all[name.toLowerCase()]:{};
-    lines=Object.entries(own).filter(([id,n])=>!id.startsWith('__')&&Number(n)>0).map(([id,n])=>(catalog.find(c=>c.id===id)?.name||id)+' ×'+n);
+    lines=Object.entries(own).filter(([id,n])=>!id.startsWith('__')&&Number(n)>0).map(([id,n])=>(catalog.find(c=>c.id===id)?.name||({'evo-astrelys':'Astrélys','evo-varkhan':'Varkhan','evo-nyxaris':'Nyxaris','evo-aetherion':'Aetherion'})[id]||id)+' ×'+n);
     lines.unshift(lines.length+' carte(s) différente(s) · quantités sauvegardées');
    }catch(err){console.error('[EVO collection]',err);lines=['Lecture impossible — réessaie.'];}
    const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:99999;pointer-events:none';
@@ -357,6 +357,10 @@ window.AubEvolutionDraw = function(bridge){
 
  // V0.35 — Ligue : progression atomique, commande publique désactivée.
  const leagueDelay=43200000, leaguePrizeId='evo-absinte-absolue';
+ const councilIds=['evo-astrelys','evo-varkhan','evo-nyxaris','evo-aetherion'];
+ function councilGrant(own,rounds=[],won=false){let changed=0;for(let i=0;i<4;i++){if(!won&&rounds[i]?.winner!==0)break;if(own[councilIds[i]]!==1){own[councilIds[i]]=1;changed++;}}return changed;}
+ function councilBackfill(all){let changed=0;for(const [k,own] of Object.entries(all)){if(k.startsWith('__')||!own||typeof own!=='object'||Array.isArray(own))continue;if(own.__league?.won===true)changed+=councilGrant(own,[],true);}return changed;}
+ window.addEventListener('onEventReceived',e=>{const d=e.detail||{},m=d.event?.data||d.event||{};if(d.listener!=='message'||String(m.nick||m.username||'').trim().toLowerCase()!==owner||String(m.text||m.message||'').trim().toLowerCase()!=='!regulariserconseil')return;bridge.test(async()=>{try{const task=queue.catch(()=>{}).then(async()=>{if(!bridge.tradeReady()||(await read(realKey)).status==='pending')throw Error('Transaction en attente');const all=await read(),n=councilBackfill(all);if(n)await verifiedWrite(KEY,all);return n;});queue=task;return notice('CONSEIL · '+await task+' carte(s) régularisée(s)',5000);}catch(err){console.error('[EVO Conseil]',err);return notice('CONSEIL · Régularisation non confirmée',5000);}});});
  function leagueEligibility(own,now){
   if(own.__league?.won)return 'Ligue déjà remportée.';
   if(!arenas.every((a,i)=>own.__arenas?.[String(i+1)]?.badge===a.badge))return 'Les huit badges sont nécessaires.';
@@ -371,9 +375,9 @@ window.AubEvolutionDraw = function(bridge){
   if(cards.some(c=>!Number.isSafeInteger(own[c.id])||own[c.id]<1))return {error:'Créature non possédée.'};
   return {cards};
  }
- function leagueReward(own,won,now){
+ function leagueReward(own,won,now,rounds=[]){
   const error=leagueEligibility(own,now);if(error)return {error};
-  const next=clone(own);next.__leagueAt=now;
+  const next=clone(own);next.__leagueAt=now;councilGrant(next,rounds,won);
   if(won){next[leaguePrizeId]=1;next.__league={won:true,at:now,insignia:'insigne-evolution-absolue',title:'Maître de l’Évolution'};}
   return {next};
  }
@@ -382,7 +386,7 @@ window.AubEvolutionDraw = function(bridge){
   if((await read(realKey)).status==='pending')throw Error('Transaction en attente');
   await load();const all=await read(),k=name.toLowerCase(),own=Object.hasOwn(all,k)?all[k]:{},now=Date.now();
   const error=leagueEligibility(own,now);if(error)return {error};const plan=leaguePlan(names,own);if(plan.error)return plan;
-  const result=leagueRun(plan.cards,leagueOpponents());const change=leagueReward(own,result.won,now);
+  const result=leagueRun(plan.cards,leagueOpponents());const change=leagueReward(own,result.won,now,result.rounds);
   Object.defineProperty(all,k,{value:change.next,enumerable:true,writable:true,configurable:true});
   const first=leagueRecord(all,name,result.won,now,false);
   await verifiedWrite(KEY,all);return {...result,first};
@@ -412,7 +416,7 @@ window.AubEvolutionDraw = function(bridge){
  function leagueScenes(name,r){
   if(r.error)return notice(name+' · '+r.error,3000);
   let offset=5500;notice(name+' · Entrée dans la Ligue',5000);
-  r.rounds.forEach((round,i)=>{if(round.winner===0&&i<4){setTimeout(()=>notice(name+' · '+leagueNames[i]+' vaincu',3000),offset);offset+=3500;}else if(round.winner!==0){setTimeout(()=>notice(name+' · Échec contre '+leagueNames[i],3000),offset);offset+=3500;}});
+  r.rounds.forEach((round,i)=>{if(round.winner===0&&i<4){setTimeout(()=>notice(name+' · '+leagueNames[i]+' vaincu · carte acquise',3000),offset);offset+=3500;}else if(round.winner!==0){setTimeout(()=>notice(name+' · Échec contre '+leagueNames[i],3000),offset);offset+=3500;}});
   if(r.won){setTimeout(()=>leaguePrize(name),offset);offset+=15500;}return offset;
  }
  window.addEventListener('onEventReceived',e=>{
